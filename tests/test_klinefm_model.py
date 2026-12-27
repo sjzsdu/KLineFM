@@ -540,9 +540,28 @@ def test_cli_real_data_subsample_and_provenance(tmp_path):
     assert payload["meta"]["universe_subsample"]["symbols_selected"] == 3
     assert payload["meta"]["data"]["symbols"] == 3
     assert str(payload["meta"]["data"]["date_start"]) >= "2019-02-01"
-    assert all(payload["meta"]["leakage_audit_full"].values())
+    assert all(payload["meta"]["leakage_audit_pre_subsample"].values())
+    assert "抽样前 bars" in payload["meta"]["universe_subsample"]["source_scope"]
     assert payload["meta"]["provenance"]["degraded_fields"]["industry_code"]["status"] == "missing"
     md = (out_dir / "report.md").read_text(encoding="utf-8")
     assert "## 7. 数据口径降级项与阻塞项" in md
     assert "tdx_probe" in md
+    assert "全市场真相源" not in md
 
+
+def test_cli_eval_test_renders_test_baselines(tmp_path):
+    """--eval-test 在配置冻结后产出测试集基线，且 report.md 渲染 4.1 节。"""
+    out_dir = tmp_path / "out"
+    rc = cli_main([
+        "--synthetic", "--synthetic-symbols", "5", "--synthetic-days", "320",
+        "--window-len", "25", "--horizons", "5", "--patch-len", "5",
+        "--d-model", "8", "--nhead", "2", "--layers", "1", "--ffn-ratio", "2",
+        "--epochs", "1", "--head-epochs", "0", "--batch-size", "32",
+        "--warmup-steps", "2", "--seeds", "42", "--eval-test",
+        "--n-quantiles", "3", "--out-dir", str(out_dir),
+    ])
+    assert rc == 0
+    payload = json.loads((out_dir / "report.json").read_text(encoding="utf-8"))
+    assert set(payload["baselines_test"]) == {"buy_and_hold", "momentum_20d", "reversal_5d", "moving_average_cross"}
+    md = (out_dir / "report.md").read_text(encoding="utf-8")
+    assert "### 4.1 测试集朴素基线对照（配置冻结后仅评估一次）" in md

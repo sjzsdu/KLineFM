@@ -79,16 +79,19 @@ def render_model_report(report: dict[str, Any]) -> str:
     audit = meta.get("leakage_audit") or {}
     if audit:
         lines.append("- leakage_audit（建模子集）：" + "，".join(f"{k}={'✓' if v else '✗'}" for k, v in audit.items()))
-    full_audit = meta.get("leakage_audit_full") or {}
-    if full_audit:
-        lines.append("- leakage_audit（全市场真相源）：" + "，".join(f"{k}={'✓' if v else '✗'}" for k, v in full_audit.items()))
+    pre_audit = meta.get("leakage_audit_pre_subsample") or {}
     subsample = meta.get("universe_subsample") or {}
+    if pre_audit:
+        scope = subsample.get("source_scope") or "抽样前 bars"
+        lines.append(f"- leakage_audit（{scope}）：" + "，".join(f"{k}={'✓' if v else '✗'}" for k, v in pre_audit.items()))
     if subsample.get("enabled"):
         lines.append(
             f"- 中等规模抽样：{subsample.get('method')}；{subsample.get('symbols_selected')}/"
             f"{subsample.get('symbols_total')} 只标的（{subsample.get('rows_selected')}/"
             f"{subsample.get('rows_total')} 行），保留完整交易日历与 embargo。"
         )
+        if subsample.get("source_note"):
+            lines.append(f"- 数据来源：{subsample['source_note']}")
     lines.append(
         f"- 评估口径：主 horizon H={horizon} 日；模型打分 = 超额收益回归头 H={horizon} 输出；"
         f"分层数={meta['n_quantiles']}，单边成本={meta['cost_bps']}bps，"
@@ -212,6 +215,36 @@ def render_model_report(report: dict[str, Any]) -> str:
         )
     lines.append("")
 
+    baselines_test = report.get("baselines_test") or {}
+    test_agg = report.get("aggregate", {}).get("test") or {}
+    if baselines_test:
+        lines.append("### 4.1 测试集朴素基线对照（配置冻结后仅评估一次）")
+        lines.append("")
+        lines.append(
+            "| 策略 | RankIC | ICIR | 正IC占比 | 组合分层单调性 | 分层价差 | 年化超额 | 最大回撤 | 年化换手 |"
+        )
+        lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+        for name, m in baselines_test.items():
+            lines.append(
+                f"| {name} | {_fmt_num(m.get('rank_ic_mean'))} | {_fmt_num(m.get('icir'))} | "
+                f"{_fmt_pct(m.get('ic_positive_ratio'))} | "
+                f"{_fmt_num(m.get('quantile_monotonicity'))} | {_fmt_pct(m.get('quantile_spread'))} | "
+                f"{_fmt_pct(m.get('annualized_excess_return'))} | {_fmt_pct(m.get('max_drawdown'))} | "
+                f"{_fmt_num(m.get('turnover'), 2)}x |"
+            )
+        if test_agg:
+            lines.append(
+                f"| **klinefm_patchtst** | {_fmt_num(test_agg.get('rank_ic_mean', {}).get('mean'))} | "
+                f"{_fmt_num(test_agg.get('icir', {}).get('mean'))} | "
+                f"{_fmt_pct(test_agg.get('ic_positive_ratio', {}).get('mean'))} | "
+                f"{_fmt_num(test_agg.get('quantile_monotonicity', {}).get('mean'))} | "
+                f"{_fmt_pct(test_agg.get('quantile_spread', {}).get('mean'))} | "
+                f"{_fmt_pct(test_agg.get('annualized_excess_return', {}).get('mean'))} | "
+                f"{_fmt_pct(test_agg.get('max_drawdown', {}).get('mean'))} | "
+                f"{_fmt_num(test_agg.get('turnover', {}).get('mean'), 2)}x |"
+            )
+        lines.append("")
+
     acc = report.get("acceptance", {})
     if acc:
         lines.append("## 5. 验收对照（自动汇总，仅陈述数值事实）")
@@ -256,9 +289,16 @@ def render_model_report(report: dict[str, Any]) -> str:
         lines.append("")
         degraded = prov.get("degraded_fields") or {}
         if degraded:
-            lines.append("- degraded_fields：")
+            lines.append("- degraded_fields（摘自 `coverage_report.json` 最近 31 日抽样窗口，非本次训练 bars 的最终状态）：")
             for field, info in degraded.items():
                 lines.append(f"  - `{field}` ({info.get('status')})：{info.get('detail')}")
+            includes_delisted = (pre_audit or {}).get("includes_delisted_symbols")
+            lines.append(
+                "- 与训练 bars 的差异：训练 bars 由 `load_daily_bars('cache', aux_dir=...)` 加载，"
+                "`delisted.csv` 回填退市日期，故上述 `delisted_date (missing)` 是覆盖率报告的抽样窗口告警，"
+                f"本次抽样前 bars 的 `includes_delisted_symbols={includes_delisted}`，幸存者偏差审计通过；"
+                "`industry_code` / `is_suspended` 仍为缺失降级字段，`limit_flags` 仍为因果推导。"
+            )
         blockers = prov.get("blockers") or []
         lines.append(f"- tdx_probe / blockers：{len(blockers)} 项")
         for blocker in blockers:

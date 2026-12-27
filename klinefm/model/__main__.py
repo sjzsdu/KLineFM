@@ -212,12 +212,15 @@ def _subsample_symbols(bars: pd.DataFrame, max_symbols: int, seed: int) -> tuple
     selected = bars[bars["symbol"].isin(chosen)].reset_index(drop=True)
     return selected, {
         "enabled": True,
-        "method": "sha256(seed:symbol) deterministic top-N over full universe",
+        "method": "sha256(seed:symbol) deterministic top-N over pre-subsample bars",
         "seed": int(seed),
         "symbols_total": len(symbols),
         "symbols_selected": len(chosen),
         "rows_total": int(len(bars)),
         "rows_selected": int(len(selected)),
+        "source_scope": f"抽样前 bars（{len(symbols)} 只标的 / {len(bars)} 行，"
+                        f"{pd.Timestamp(bars['trade_date'].min()).date()} ~ "
+                        f"{pd.Timestamp(bars['trade_date'].max()).date()}）",
     }
 
 
@@ -252,9 +255,17 @@ def main(argv: list[str] | None = None) -> int:
     else:
         bars = load_bars_frame(Path(args.bars), start=args.bars_start)
     data_cfg = _build_data_config(module, bars, args, data_overrides)
-    full_audit = {k: bool(v) for k, v in module.leakage_audit(bars, data_cfg).items()}
+    pre_subsample_audit = {k: bool(v) for k, v in module.leakage_audit(bars, data_cfg).items()}
     bars, universe_subsample = _subsample_symbols(bars, args.max_symbols, seeds[0])
     provenance = _load_provenance(args.provenance_file)
+    fc = provenance.get("factor_coverage_training") or {}
+    if universe_subsample.get("enabled"):
+        universe_subsample["source_note"] = (
+            f"输入 CSV 由 klinefm_cache 导出（覆盖报告记录真相源 {fc.get('manifest_symbols', '—')} 标的 / "
+            f"{fc.get('symbol_days_total', '—')} symbol-days）；本文件在 --bars-start 过滤后为 "
+            f"{universe_subsample['symbols_total']} 只标的 / {universe_subsample['rows_total']} 行，"
+            "再按 sha256(seed:symbol) 抽取建模子集；抽样前与建模子集均执行 leakage_audit。"
+        )
 
     device = resolve_device(args.device)
     report = run_experiment(
@@ -274,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
         progress=print,
     )
     checkpoint_states = report.pop("_checkpoint_states", {})
-    report["meta"]["leakage_audit_full"] = full_audit
+    report["meta"]["leakage_audit_pre_subsample"] = pre_subsample_audit
     report["meta"]["bars_start"] = args.bars_start
     report["meta"]["universe_subsample"] = universe_subsample
     report["meta"]["provenance"] = provenance
@@ -288,7 +299,7 @@ def main(argv: list[str] | None = None) -> int:
                 "data": json.loads(json.dumps(asdict(data_cfg), default=str)) if is_dataclass(data_cfg) else {},
                 "bars_start": args.bars_start,
                 "universe_subsample": universe_subsample,
-                "leakage_audit_full": full_audit,
+                "leakage_audit_pre_subsample": pre_subsample_audit,
                 "provenance": provenance,
             },
             ensure_ascii=False, indent=2,

@@ -303,6 +303,7 @@ def run_experiment(
             )
 
     test_results: dict[str, Any] = {}
+    baselines_test: dict[str, dict[str, Any]] = {}
     if eval_test:
         # 测试集只在所有 seed 的配置与早停结束后评估一次
         test = generate_samples(
@@ -320,6 +321,11 @@ def run_experiment(
             scores = model_score_vector(preds, test.horizons, primary)
             test_results[str(seed)] = evaluate_scores_on_split(
                 scores, test, bars, horizon=primary, n_quantiles=n_quantiles,
+                cost_bps=cost_bps, holding_days=resolved_holding,
+            )
+        if include_baselines:
+            baselines_test = evaluate_baselines_on_split(
+                train, test, bars, horizon=primary, n_quantiles=n_quantiles,
                 cost_bps=cost_bps, holding_days=resolved_holding,
             )
 
@@ -384,6 +390,8 @@ def run_experiment(
     }
     if test_results:
         report["test"] = test_results
+    if baselines_test:
+        report["baselines_test"] = baselines_test
     if test_results:
         report["meta"]["test_date_range"] = [
             str(pd.Timestamp(test.meta["date"].min()).date()),

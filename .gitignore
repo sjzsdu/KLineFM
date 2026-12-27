@@ -6,4 +6,5 @@ dist/
 build/
 .venv/
 klinefm_cache/
-reports/
+reports/*
+!reports/real_v0_350/

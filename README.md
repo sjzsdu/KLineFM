@@ -42,25 +42,31 @@ python -m klinefm --synthetic
 python -m klinefm.eval --synthetic --out-dir reports/eval_smoke
 python -m klinefm.model --synthetic --epochs 1 --head-epochs 1 --seeds 42 --out-dir reports/model_smoke
 
-# 2. 从 klinefm_cache 真相源加载 bars（CSV 由 load_daily_bars('cache', aux_dir=...) 导出）
+# 2. 从 klinefm_cache 真相源确定性导出 bars（复现首次真实训练的输入）
 python -m klinefm_backfill report --aux-dir ./klinefm_cache
+python scripts/export_bars.py \
+  --aux-dir ./klinefm_cache --start 2011-01-01 --end 2021-01-01 \
+  --max-symbols 600 --seed 42 --output ./klinefm_bars_2011_2021.csv
 
-# 3. 真实全市场信号训练（中等规模：确定性哈希抽样 + 训练历史起点限制，切分边界与 embargo 不变）
+# 3. 复现首次真实全市场信号训练（350/597 标的、2 epoch、seed=42）
 python -m klinefm.model \
-  --bars ./klinefm_bars.csv --bars-start 2014-01-01 --max-symbols 400 \
+  --bars ./klinefm_bars_2011_2021.csv --bars-start 2014-01-01 --max-symbols 350 \
   --config klinefm/model/configs/v0.yaml \
   --train-end 2018-01-01 --val-end 2019-01-01 --test-end 2021-01-01 \
-  --embargo-days 21 --epochs 3 --head-epochs 1 --batch-size 256 \
-  --seeds 42 --device cpu --eval-test --save-checkpoints \
+  --embargo-days 21 --epochs 2 --head-epochs 1 --batch-size 256 \
+  --seeds 42 --num-threads 6 --device cpu --eval-test --save-checkpoints \
   --provenance-file ./klinefm_cache/coverage_report.json \
-  --out-dir ./reports/real_v0_400
+  --out-dir ./reports/real_v0_350
 ```
 
-`--max-symbols` 用 `sha256(seed:symbol)` 从全市场（含退市股）确定性抽取标的，保留完整交易日历与 embargo；`--bars-start` 只裁剪训练历史起点，不改动切分边界。`leakage_audit` 在抽样前的全量 bars 与建模子集上各执行一次，均写入报告；`--provenance-file` 将 `degraded_fields`、`tdx_probe`/`blockers` 与因子覆盖率写入 `report.md` / `report.json` / `experiment_config.json`。
+`scripts/export_bars.py` 从 `klinefm_cache/`（2011-01-01 ~ 2021-01-01，4,219 只有 bar 标的）按 `sha256(42:symbol)` 抽取前 600 只标的并写出完整 `BARS_SCHEMA`；`--bars-start 2014-01-01` 过滤后为 597 只标的 / 756,204 行，再按同一哈希规则抽取 350 只建模标的（434,938 行，data fingerprint `1b20d758466c623b`）。`--max-symbols` 保留完整交易日历与 embargo，`--bars-start` 只裁剪训练历史起点，不改动切分边界。`leakage_audit` 在抽样前 bars 与建模子集上各执行一次，作用域与标的数显式写入报告；`--provenance-file` 将 `degraded_fields`、`tdx_probe`/`blockers` 与因子覆盖率写入 `report.md` / `report.json` / `experiment_config.json`。
+
+训练产物文本版随仓库提交于 `reports/real_v0_350/`（`report.md`、`report.json`、`experiment_config.json`；`reports/` 在 `.gitignore` 中仅忽略本地再跑输出），`checkpoints/seed42.pt` 作为 issue 附件交付。
 
 ## 数据口径与已知降级项
 
-- 唯一真相源：`klinefm_cache/`（bars + PIT `adj_factor.csv` + `bench_close.csv` + `delisted.csv`），训练窗口 2011-01-01 ~ 2026-01-01，5,590 标的 / 12,751,929 symbol-days，PIT 因子覆盖率 100%，0 阻断；`leakage_audit` 全绿
+- 唯一真相源：`klinefm_cache/`（bars + PIT `adj_factor.csv` + `bench_close.csv` + `delisted.csv`），训练窗口 2011-01-01 ~ 2026-01-01，5,590 标的 / 12,751,929 symbol-days，PIT 因子覆盖率 100%，0 阻断（见 `coverage_report.json`）
+- `leakage_audit` 作用域分层记录：全市场真相源覆盖率由 `coverage_report.json` 给出；本次训练对抽样前 bars（597 标的 / 756,204 行，2014-01-02 起）与建模子集（350 标的 / 434,938 行）各执行一次 10/10 全绿审计，报告中标明各自作用域，不混称「全市场真相源审计」
 - `degraded_fields`（显式记录于 `coverage_report.json` 与训练报告）：
   - `industry_code`：missing，无 PIT 行业表 `industry_pit.csv`（静态 `stockinfo.industry` 不作 PIT），回退空串
   - `is_suspended`：missing，无 PIT 状态表 `security_status.csv`，仅对已观测 bar 置 `False`，停牌日未覆盖
@@ -78,7 +84,7 @@ python -m klinefm.model \
 | 测试集（仅最终评估一次） | 0.0391 | 0.3941 | 0.7000 | +0.48% | +10.18% | reversal_5d 0.0370 / 0.2862 |
 
 结论（如实记录，不调参美化）：
-- **ICIR 与分层单调性在两个切分均高于全部四个朴素基线**；分层价差为正，且扣费后组合表现显著优于三个信号基线（动量/反转/均线交叉）。
+- **ICIR 与分层单调性在两个切分均高于三个信号基线**（`buy_and_hold` 无信号指标）；分层价差为正，且扣费后组合表现显著优于动量/反转/均线交叉。
 - **5 日 RankIC 并非稳定高于最强基线**：验证集 0.0270 低于 `reversal_5d` 0.0351，测试集 0.0391 才略高于 `reversal_5d` 0.0370；扣费后年化超额在验证集/测试集均略低于 `buy_and_hold`（-6.60% vs -5.86%；+10.18% vs +11.08%）。
 - 单 seed、350 只标的抽样、仅 2 epoch 的中等规模训练，结论仅针对本数据与本切分，不外推为投资收益承诺。
 
