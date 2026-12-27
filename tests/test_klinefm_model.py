@@ -472,7 +472,7 @@ def test_cli_synthetic_end_to_end_and_reproducible(tmp_path):
     assert "### 3.1 测试集最终评估" in md
     assert "## 5. 验收对照" in md
     assert payload["meta"]["data_source"] == "synthetic"
-    assert any("不外推为投资收益承诺" in note for note in payload["meta"]["notes"])
+    assert any("不得外推为投资收益承诺" in note for note in payload["meta"]["notes"])
 
     cfg_payload = json.loads((out1 / "experiment_config.json").read_text(encoding="utf-8"))
     assert cfg_payload["train"]["seed"] == 42 or cfg_payload["train"].get("seeds") == [42]
