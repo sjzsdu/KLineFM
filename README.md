@@ -1,31 +1,36 @@
 # KLineFM · A股 K 线基础模型
 
-从「看 K 线判势」出发的金融时序基础模型：以全市场日线 OHLCV 为数据源，先自监督预训练学习形态与市场状态表征，再微调到超额收益、波动率与回撤研判。
+**完全独立的项目**：独立代码库、独立技术栈、独立数据管道与功能边界，不依赖、不复用、不迁入 `AiStock` 或其他仓库的模块与包结构。
+
+从「看 K 线判势」出发的金融时序基础模型：以全市场日线 OHLCV 为数据源，自监督预训练学习形态与市场状态表征，再微调到超额收益、波动率与回撤研判。
 
 > 仅用于量化研究，不构成投资建议，不做实盘下单。
 
+## 独立技术栈
+
+| 层 | 选型 |
+|---|---|
+| 语言 / 包管理 | Python 3.11+，`uv` 管理依赖与锁文件（独立 `pyproject.toml`） |
+| 数据处理 | NumPy、Pandas、PyArrow（Parquet 列式缓存） |
+| 建模 | PyTorch 2.x（PatchTST 风格时序 Transformer；后续扩展横截面注意力与自监督预训练） |
+| 配置 / 实验 | YAML 配置 + CLI 子命令（`ingest` / `train` / `eval`），固定 seed 与实验配置快照 |
+| 质量 | pytest、ruff、GitHub Actions CI |
+
+## 独立功能边界
+
+- `klinefm/data`：PIT 数据 schema、直连公开行情源（akshare Sina/Tencent）回补与本地 Parquet 缓存、交易日 embargo 切分、120 根 → 10 维窗口内相对特征、1/5/20 日多任务标签、`leakage_audit`
+- `klinefm/model`：PatchTST 主干 + 方向分档 / 超额收益 / 风险三任务头；后续 P2 自监督预训练（掩码 patch 分布重建 + 形态对比学习）与横截面注意力
+- `klinefm/eval`：RankIC / ICIR / 分层单调性、四个朴素基线、T+1 开盘 + 10bps 扣费回测、walk-forward
+- `klinefm/cli`：`ingest` / `train` / `eval` 独立入口
+
 ## 硬约束
-- 禁止未来函数：PIT 复权因子、特征窗口内归一化、标签与特征不重叠、交易日 embargo
+- 禁止未来函数：PIT 复权因子、窗口内归一化、标签与特征窗口不重叠、交易日 embargo
 - 禁止幸存者偏差：包含退市标的与退市日期
 - 禁止测试集调参：标签分档阈值只在训练集拟合并冻结
-- 评估以 RankIC / ICIR / 分层单调性、扣费后 walk-forward 回测为准，与朴素基线对照
-
-## 当前进展（P0 / P0.5 / P1 骨架已完成）
-现有实现位于 `sjzsdu/AiStock` 的 `ai_stocks/klinefm*`，将逐步迁入本仓库：
-
-| 模块 | 内容 | 状态 |
-|---|---|---|
-| `ai_stocks/klinefm` | PIT 数据 schema、时间切分、120 根 → 10 维特征、1/5/20 日多任务标签、`leakage_audit` | 已合并 |
-| `ai_stocks/klinefm_eval` | RankIC/ICIR/分层单调性、4 个朴素基线、T+1 开盘 + 10bps、6 个月 walk-forward | 已合并 |
-| `klinefm_sources.py` / `klinefm_backfill.py` | TongStock SQLite 只读适配、akshare 全市场 PIT 因子回补与覆盖率报告 | 已合并 |
-| `ai_stocks/klinefm_model` | v0 单股 PatchTST 主干（L=120, P=10, d_model=192, 6 层）、三任务头、配置化训练 | 已合并（仅合成闭环验证） |
-
-## 数据口径
-- 训练区间 2011-01-01 ~ 2026-01-01，唯一真相源 `klinefm_cache/`；PIT 因子覆盖率 100%（5,590 标的 / 12,751,929 symbol-days）
-- 已知降级字段：`industry_code`、`is_suspended`、`delisted_date` 缺失，`limit_flags` 为因果推导，均在 `degraded_fields` 显式告警
-- 公网 TDX 7709 不可达，回补依赖 akshare Sina/Tencent
+- 评估以 RankIC / ICIR / 分层单调性、扣费后 walk-forward 回测为准，与朴素基线对照；跑不赢就如实记录
 
 ## 路线
-1. P1 真实信号训练与基线对照（进行中）
-2. P2 横截面注意力 + 自监督预训练（掩码 patch 分布重建 + 形态对比学习）
-3. P3 视觉分支、置信度解释与研判界面
+1. P0 独立数据层与防穿越自检（直接落在本仓库 main）
+2. P1 独立模型骨架 + 真实全市场信号训练与基线对照
+3. P2 横截面注意力 + 自监督预训练
+4. P3 视觉分支、置信度解释与研判界面
