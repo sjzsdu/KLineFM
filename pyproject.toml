@@ -1,0 +1,31 @@
+[tool.poetry]
+name = "klinefm"
+version = "0.1.0"
+description = "A股纯 K 线时序基础模型：PIT 数据管道、单股 PatchTST 主干与无穿越评估"
+authors = ["sunjuzhong <129019668+sunjuzhong@users.noreply.github.com>"]
+readme = "README.md"
+license = "MIT"
+packages = [{ include = "klinefm" }]
+py-modules = ["klinefm_sources", "klinefm_backfill"]
+include = ["klinefm/model/configs/*.yaml"]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+numpy = ">=1.26,<3"
+pandas = ">=2.2"
+scipy = ">=1.14"
+torch = ">=2.5"
+PyYAML = ">=6.0"
+# stock_zh_a_hist_sina 自 1.20.64 更名，index_zh_daily_tx 自 1.20.44~1.20.54 更名
+akshare = ">=1.20.64"
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[build-system]
+requires = ["poetry-core>=1.9.0"]
+build-backend = "poetry.core.masonry.api"
