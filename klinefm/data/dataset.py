@@ -9,7 +9,7 @@ import pandas as pd
 from numpy.lib.stride_tricks import sliding_window_view
 
 from .audit import split_calendar
-from .schema import N_FEATURES, SplitSpec
+from .schema import SplitSpec
 
 
 @dataclass
@@ -57,14 +57,14 @@ def _encode_symbol(group: pd.DataFrame, L: int) -> tuple[np.ndarray, np.ndarray,
     adj_close = group["close"].to_numpy(dtype=np.float64) * adj_factor
     o = group["open"].to_numpy(dtype=np.float64) * adj_factor
     h = group["high"].to_numpy(dtype=np.float64) * adj_factor
-    l = group["low"].to_numpy(dtype=np.float64) * adj_factor
+    lo = group["low"].to_numpy(dtype=np.float64) * adj_factor
     v = group["volume"].to_numpy(dtype=np.float64)
     a = group["amount"].to_numpy(dtype=np.float64)
 
     n = len(group)
     w_o = sliding_window_view(o, L)
     w_h = sliding_window_view(h, L)
-    w_l = sliding_window_view(l, L)
+    w_l = sliding_window_view(lo, L)
     w_c = sliding_window_view(adj_close, L)
     w_v = sliding_window_view(v, L)
     w_a = sliding_window_view(a, L)
