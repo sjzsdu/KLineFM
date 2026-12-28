@@ -29,6 +29,69 @@
 - 禁止测试集调参：标签分档阈值只在训练集拟合并冻结
 - 评估以 RankIC / ICIR / 分层单调性、扣费后 walk-forward 回测为准，与朴素基线对照；跑不赢就如实记录
 
+## 本地运行与复现
+
+```bash
+uv sync
+uv run pytest -q
+uv run ruff check .
+```
+
+统一入口 `python -m klinefm`（或 `uv run python -m klinefm`）：
+
+| 子命令 | 作用 | 关键参数 |
+|---|---|---|
+| `ingest` | 行情回补 → Parquet 缓存 | `--source akshare\|seed`、`--seed-dir`、`--cache-dir`、`--start`、`--end`、`--max-symbols`、`--seed`、`--symbols-file` |
+| `train` | 固定 seed 训练 + 报告 + checkpoint | `--config`、`--cache-dir`、`--out-dir`、`--bars-start`、`--max-symbols`、`--patch-len`、`--eval-test` |
+| `eval` | checkpoint 复评指定切分 | `--checkpoint`、`--split val\|test`、`--config`、`--cache-dir`、`--out-dir` |
+
+`configs/v0.yaml` 定义窗口 L=120、patch P=10、d_model=192、6 层、1/5/20 日三任务标签、切分与 embargo（21 交易日）、评估与四基线配置。训练前对抽样前与建模子集各执行一次 `leakage_audit`，任一项失败即阻断训练；测试集仅在 `--eval-test` 且配置冻结后评估一次。
+
+### 直连 akshare 回补并训练
+
+```bash
+uv run python -m klinefm ingest \
+  --source akshare --start 2011-01-01 --end 2021-01-01 \
+  --max-symbols 600 --seed 42 --cache-dir data/parquet
+
+uv run python -m klinefm train \
+  --config configs/v0.yaml --cache-dir data/parquet \
+  --max-symbols 350 --eval-test --out-dir reports/v0_350
+```
+
+### 从公开行情 CSV 回补（真实全市场可复现运行）
+
+若已有公开行情 CSV 目录（结构：`bars/<symbol>.csv`、`adj_factor.csv`、`bench_close.csv`、`delisted.csv`），用 `--source seed` 转换为本仓库 Parquet 缓存。`--max-symbols` 使用 `sha256(seed:symbol)` 从全市场确定性抽取标的，保留完整交易日历与 embargo；`--bars-start` 仅裁剪训练历史起点，不改动切分边界。
+
+```bash
+uv run python -m klinefm ingest \
+  --source seed --seed-dir /path/to/public_csv \
+  --cache-dir data/parquet --start 2011-01-01 --end 2021-01-01 \
+  --max-symbols 600 --seed 42
+
+uv run python -m klinefm train \
+  --config configs/v0.yaml --cache-dir data/parquet --bars-start 2015-01-01 \
+  --max-symbols 350 --patch-len 10 --batch-size 512 --eval-test --out-dir reports/v0_350
+
+uv run python -m klinefm eval \
+  --config configs/v0.yaml --cache-dir data/parquet --bars-start 2015-01-01 \
+  --max-symbols 350 --checkpoint reports/v0_350/checkpoint.pt --split test \
+  --out-dir reports/v0_350_eval
+```
+
+产物位于 `--out-dir`：`report.md`、`report.json`、`experiment_config.json`、`checkpoint.pt`（`reports/` 已加入 `.gitignore`，训练产物以 issue 附件交付）。`report.json` 含 `meta.audit_before` / `meta.audit_after` / `meta.data.fingerprint` / `meta.bars_start` / `meta.max_symbols`、`val`、`baselines_val`、`test`、`baselines_test`、`conclusion`，由当前代码直接生成，固定 seed 可复现。
+
+### 首次真实全市场信号训练结果（350 标的，seed=42，指纹 `fa03570c480f1ffc`）
+
+| 切分 | 5日 RankIC | ICIR | 分层单调性 | 扣费年化超额 | 最强信号基线 RankIC / ICIR |
+|---|---:|---:|---:|---:|---:|
+| val | 0.0334 | 0.3189 | 0.6000 | -24.62% | reversal_5d 0.0341 / 0.2641 |
+| test（仅最终评估一次） | 0.0364 | 0.2831 | 0.6000 | 21.53% | reversal_5d 0.0363 / 0.2801 |
+
+RankIC 与最强信号基线基本持平（val 略低 0.0007、test 略高 0.0001），未稳定胜出；ICIR 与分层单调性两切分均高于三个信号基线；扣费后验证集表现弱于 `buy_and_hold`（-0.11%），测试集则高于 `buy_and_hold`（-0.05%），仅针对本数据与本切分。
+
+> 仅用于量化研究，不构成投资建议；结论仅针对本数据与本切分，不得外推为投资收益承诺。
+
 ## 路线
 1. P0 独立数据层与防穿越自检（直接落在本仓库 main）
 2. P1 独立模型骨架 + 真实全市场信号训练与基线对照

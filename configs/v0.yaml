@@ -1,0 +1,40 @@
+# KLineFM v0: 单股 PatchTST 主干 + 三任务头（P1 范围；不含横截面注意力/自监督/视觉分支）
+seed: 42
+
+data:
+  window_len: 120
+  patch_len: 10
+  horizons: [1, 5, 20]
+  n_buckets: 3
+  train_end: '2018-01-01'
+  val_end: '2019-01-01'
+  test_end: '2021-01-01'
+  embargo_days: 21
+  min_history: 60
+
+model:
+  d_model: 192
+  nhead: 6
+  layers: 6
+  ffn_ratio: 4
+  dropout: 0.1
+  pooling: mean
+
+train:
+  epochs: 2
+  head_epochs: 1
+  batch_size: 256
+  lr_head: 0.001
+  lr_backbone: 0.00003
+  weight_decay: 0.05
+  warmup_steps: 1000
+  grad_clip: 1.0
+  patience: 4
+  loss_weights: {direction: 0.4, excess: 0.4, risk: 0.2}
+
+eval:
+  horizon: 5
+  n_quantiles: 5
+  cost_bps: 10.0
+  holding_days: 5
+  baselines: [buy_and_hold, momentum_20d, reversal_5d, moving_average_cross]
