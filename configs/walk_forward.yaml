@@ -1,0 +1,60 @@
+# KLineFM P1.5: 全市场扩样 + 多窗口 walk-forward 复核（v0 单股 PatchTST，不含横截面注意力/自监督/视觉分支）
+seed: 42
+
+data:
+  window_len: 120
+  patch_len: 10
+  horizons: [1, 5, 20]
+  n_buckets: 3
+  train_end: '2015-01-01'      # 单切分默认值；walk-forward 使用下方 windows
+  val_end: '2016-01-01'
+  test_end: '2018-01-01'
+  embargo_days: 21
+  min_history: 60
+
+model:
+  d_model: 192
+  nhead: 6
+  layers: 6
+  ffn_ratio: 4
+  dropout: 0.1
+  pooling: mean
+
+train:
+  epochs: 1
+  head_epochs: 0
+  batch_size: 512
+  lr_head: 0.001
+  lr_backbone: 0.00003
+  weight_decay: 0.05
+  warmup_steps: 50
+  grad_clip: 1.0
+  patience: 4
+  loss_weights: {direction: 0.4, excess: 0.4, risk: 0.2}
+
+eval:
+  horizon: 5
+  n_quantiles: 5
+  cost_bps: 10.0
+  holding_days: 5
+  baselines: [buy_and_hold, momentum_20d, reversal_5d, moving_average_cross]
+
+walk_forward:
+  train_max_symbols: 250
+  eval_chunk_symbols: 50
+  windows:
+    - name: w1_2011_2018
+      train_end: '2015-01-01'
+      val_end: '2016-01-01'
+      test_end: '2018-01-01'
+      embargo_days: 21
+    - name: w2_2013_2020
+      train_end: '2017-01-01'
+      val_end: '2018-01-01'
+      test_end: '2020-01-01'
+      embargo_days: 21
+    - name: w3_2015_2020
+      train_end: '2018-01-01'
+      val_end: '2019-01-01'
+      test_end: '2020-09-26'
+      embargo_days: 21

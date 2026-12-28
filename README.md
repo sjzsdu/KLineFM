@@ -43,9 +43,10 @@ uv run ruff check .
 |---|---|---|
 | `ingest` | 行情回补 → Parquet 缓存 | `--source akshare\|seed`、`--seed-dir`、`--cache-dir`、`--start`、`--end`、`--max-symbols`、`--seed`、`--symbols-file` |
 | `train` | 固定 seed 训练 + 报告 + checkpoint | `--config`、`--cache-dir`、`--out-dir`、`--bars-start`、`--max-symbols`、`--patch-len`、`--batch-size`、`--eval-test` |
-| `eval` | checkpoint 复评指定切分 | `--checkpoint`、`--split val\|test`、`--config`、`--cache-dir`、`--bars-start`、`--max-symbols`、`--out-dir` |
+| `eval` | checkpoint 复评指定切分 | `--checkpoint`、`--split val\|test`、`--config`、`--walk-forward-config`、`--window`、`--cache-dir`、`--bars-start`、`--max-symbols`、`--out-dir` |
+| `walk-forward` | 多窗口全市场扩样复核 | `--config configs/walk_forward.yaml`、`--cache-dir`、`--out-dir`、`--stage all\|train\|val\|test\|finalize_val\|finalize_test\|assemble`、`--chunk-range`、`--windows`、`--max-symbols`、`--eval-chunk-symbols` |
 
-`configs/v0.yaml` 定义窗口 L=120、patch P=10、d_model=192、6 层、1/5/20 日三任务标签、切分与 embargo（21 交易日）、评估与四基线配置。训练前对抽样前与建模子集各执行一次 `leakage_audit`，任一项失败即阻断训练；测试集仅在 `--eval-test` 且配置冻结后评估一次。
+`configs/v0.yaml` 定义窗口 L=120、patch P=10、d_model=192、6 层、1/5/20 日三任务标签、切分与 embargo（21 交易日）、评估与四基线配置。训练前对抽样前与建模子集各执行一次 `leakage_audit`，任一项失败即阻断训练；测试集仅在 `--eval-test` 且配置冻结后评估一次。`configs/walk_forward.yaml` 追加 3 个滚动窗口定义与 CPU 受限的训练预算（训练 250 标的 / 1 epoch；评估始终覆盖全部可用标的）。
 
 ### 直连 akshare 回补并训练
 
@@ -96,8 +97,44 @@ RankIC 两切分均低于最强信号基线（val 低 0.0032、test 低 0.0002�
 
 > 仅用于量化研究，不构成投资建议；结论仅针对本数据与本切分，不得外推为投资收益承诺。
 
+### P1.5 全市场扩样与多窗口 walk-forward 复核（seed=42，指纹 `aecc290cb75ad89f`）
+
+原 WAN-496 公开行情缓存目录已随任务工作区回收，本轮使用独立公开数据源重建同 schema CSV seed：Qlib CN 1d 日线数据集（`SunsetWolf/qlib_dataset` v2 `qlib_data_cn_1d_latest.zip`，1999–2020-09-25，含 PIT 复权 $factor 与退市 NaN 尾段）+ 上交所/深交所退市名单 + 腾讯行情补齐少量退市股；`amount` 由 `close × volume` 近似，OHLC 不一致的 764 行予以剔除。经 `ingest --source seed` 转为 Parquet：**3,806 只标的 / 6,377,362 行（2011-01-04 ~ 2020-09-25，PIT 因子覆盖率 100%，含 47 只退市股）**；与 WAN-498 的 350 标的结论不可直接逐数值对比。
+
+数字链：公开源 3,806 只候选 → 全量 Parquet 3,806 只 / 6,377,362 行 → 每窗口 `sha256(42:symbol)` 确定性取 **250 只 / 405,618 行**建模（受 CPU/内存限制，显式披露）；评估按 50 标的/块预测后在**全部可用标的完整横截面**统一计算 RankIC / ICIR / 分层 / 扣费回测（各窗口 val 425,464~709,743 样本，test 1,248,103~1,625,023 样本，覆盖 3,626~3,806 只标的）。全量面板与建模子集逐窗口 `leakage_audit` 均 10/10 通过；embargo 21 交易日，分档阈值仅在该窗口训练集拟合，测试集仅最终评估一次。
+
+```bash
+# 从公开 Qlib CSV seed 生成 Parquet（--source seed，max-symbols=0 表示全量）
+uv run python -m klinefm ingest \
+  --source seed --seed-dir /path/to/public_csv \
+  --cache-dir data/parquet --start 2011-01-01 --end 2020-12-31 --max-symbols 0
+
+# 一次跑完 3 窗口（CPU 受限时可按 --stage train/val/test/finalize_*/assemble 与 --chunk-range 断点续算）
+uv run python -m klinefm walk-forward \
+  --config configs/walk_forward.yaml --cache-dir data/parquet --out-dir reports/walk_forward
+
+# 用 checkpoint 在全可用标的上复评，指标与窗口报告一致
+uv run python -m klinefm eval \
+  --walk-forward-config configs/walk_forward.yaml --window w1_2011_2018 \
+  --cache-dir data/parquet --checkpoint reports/walk_forward/w1_2011_2018/checkpoint.pt \
+  --split test --out-dir reports/walk_forward/w1_2011_2018/eval_check
+```
+
+| 窗口（测试段） | 模型 RankIC / ICIR / 单调性 / 扣费年化超额 | 最强信号基线 RankIC / ICIR | buy_and_hold 扣费年化超额 |
+|---|---|---|---:|
+| w1_2011_2018（2016–2018） | 0.0307 / 0.4814 / 1.0000 / -0.65% | reversal_5d 0.0512 / 0.4635 | -0.05% |
+| w2_2013_2020（2018–2020-01） | 0.0153 / 0.1905 / 0.6000 / -12.23% | reversal_5d 0.0395 / 0.3474 | -0.05% |
+| w3_2015_2020（2019–2020-09） | 0.0378 / 0.4577 / 1.0000 / 6.73% | reversal_5d 0.0428 / 0.3694 | -0.06% |
+
+明确判定：**5 日 RankIC 稳定高于最强信号基线 — 否（0/3 窗口）**；**ICIR / 分层单调性优势跨窗口成立 — ICIR 否（2/3）、单调性 是（3/3）**；**扣费后稳定跑赢 `buy_and_hold` — 否（1/3 窗口）**。固定 seed 两次独立进程训练得到完全一致的 checkpoint 权重哈希（`f0dfd8518b9d438882f7bab3f4ef3be2174dd079f36b40907a34c0280298444f`）与报告指标；`eval` 子命令复评与窗口报告一致。详细逐窗口表与口径见 `reports/walk_forward/walk_forward_summary.md`（以 issue 附件交付）。
+
+降级字段：`industry_code` / `is_suspended` 缺失，`limit_flags` 因果推导，`amount` 近似，退市覆盖仅 47 只存在残余幸存者偏差风险；公网 TDX 7709 仍阻塞。P2 自监督预训练暂不启动，等待本轮负结果复核决策。
+
+> 仅用于量化研究，不构成投资建议；结论仅针对本公开数据与本组窗口，不得外推为投资收益承诺。
+
 ## 路线
 1. P0 独立数据层与防穿越自检（直接落在本仓库 main）
 2. P1 独立模型骨架 + 真实全市场信号训练与基线对照
-3. P2 横截面注意力 + 自监督预训练
-4. P3 视觉分支、置信度解释与研判界面
+3. P1.5 全市场扩样与多窗口 walk-forward 复核（本轮完成，未稳定胜出朴素基线）
+4. P2 横截面注意力 + 自监督预训练（待复核结论后再决定）
+5. P3 视觉分支、置信度解释与研判界面

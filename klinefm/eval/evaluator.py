@@ -3,12 +3,30 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 from klinefm.data.dataset import Samples
 
 from .backtest import buy_and_hold_backtest, quantile_backtest
 from .baselines import ALL_BASELINES, SIGNAL_BASELINES, baseline_scores
 from .metrics import signal_metrics
+
+
+def evaluate_frame(
+    dates: np.ndarray, symbols: np.ndarray, scores: np.ndarray, labels: np.ndarray,
+    forward_ret: np.ndarray, *, n_quantiles: int = 5, cost_bps: float = 10.0,
+    holding_days: int = 5,
+) -> dict[str, object]:
+    """按完整横截面计算信号指标与扣费回测（支持分块累积后统一评估）。"""
+    scores = np.asarray(scores, dtype=np.float64).ravel()
+    frame = pd.DataFrame({
+        "date": dates, "symbol": symbols, "score": scores, "forward_ret": forward_ret
+    })
+    metrics = signal_metrics(dates, scores, labels, forward_ret, n_quantiles)
+    bt = quantile_backtest(frame, cost_bps=cost_bps, holding_days=holding_days, n_quantiles=n_quantiles)
+    metrics.update(bt)
+    metrics["supports_signal_metrics"] = True
+    return metrics
 
 
 def evaluate_scores(
@@ -19,15 +37,11 @@ def evaluate_scores(
     if len(scores) != len(samples):
         raise ValueError("scores 与样本数不一致")
     h_idx = samples.horizons.index(horizon)
-    frame = samples.frame(scores, horizon)
-    metrics = signal_metrics(
-        samples.dates, scores, samples.excess[:, h_idx],
-        samples.forward_excess[:, h_idx], n_quantiles,
+    return evaluate_frame(
+        samples.dates, samples.symbols, scores, samples.excess[:, h_idx],
+        samples.forward_excess[:, h_idx], n_quantiles=n_quantiles,
+        cost_bps=cost_bps, holding_days=holding_days,
     )
-    bt = quantile_backtest(frame, cost_bps=cost_bps, holding_days=holding_days, n_quantiles=n_quantiles)
-    metrics.update(bt)
-    metrics["supports_signal_metrics"] = True
-    return metrics
 
 
 def evaluate_all_baselines(

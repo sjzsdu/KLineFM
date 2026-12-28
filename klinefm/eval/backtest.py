@@ -32,6 +32,7 @@ def quantile_backtest(
     periods_per_year = 252.0 / holding_days
     dates = sorted(signals["date"].unique())
     rebalance_dates = dates[::holding_days]
+    by_date = dict(tuple(signals.groupby("date", sort=True)))
     q_curves = [[] for _ in range(n_quantiles)]
     ls_curve = []
     turnovers = []
@@ -39,7 +40,7 @@ def quantile_backtest(
     q_means = []
 
     for d in rebalance_dates:
-        day = signals[signals["date"] == d]
+        day = by_date[d]
         if len(day) < n_quantiles * 5:
             continue
         ranks = day["score"].rank(method="first", pct=True).to_numpy()
