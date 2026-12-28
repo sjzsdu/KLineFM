@@ -23,7 +23,7 @@ from klinefm.data import (
     require_audit,
 )
 from klinefm.eval import evaluate_all_baselines, evaluate_scores, write_report
-from klinefm.model import PatchTSTTriplet, fit_model, load_config, predict_excess
+from klinefm.model import PatchTSTTriplet, fit_model, load_config, predict_excess, set_seed
 
 
 def _fingerprint(panel: pd.DataFrame) -> str:
@@ -73,6 +73,7 @@ def _cmd_ingest(args: argparse.Namespace) -> None:
 def _cmd_train(args: argparse.Namespace) -> None:
     t0 = time.monotonic()
     cfg = load_config(args.config)
+    set_seed(cfg.seed)
     if args.batch_size:
         cfg = replace(cfg, train=replace(cfg.train, batch_size=args.batch_size))
     spec = cfg.data.to_spec()

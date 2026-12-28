@@ -15,6 +15,8 @@ def jsonable(obj: Any) -> Any:
         return {k: jsonable(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
         return [jsonable(v) for v in obj]
+    if isinstance(obj, (bool, np.bool_)):
+        return bool(obj)
     if isinstance(obj, (np.floating, float)):
         v = float(obj)
         return None if not math.isfinite(v) else v
@@ -22,8 +24,6 @@ def jsonable(obj: Any) -> Any:
         return int(obj)
     if isinstance(obj, np.ndarray):
         return jsonable(obj.tolist())
-    if isinstance(obj, np.bool_):
-        return bool(obj)
     return obj
 
 
@@ -68,6 +68,8 @@ def render_report(report: dict[str, Any]) -> str:
     meta = report["meta"]
     d = meta.get("data") or {}
     spec = meta.get("spec") or {}
+    prov = meta.get("provenance") or {}
+    sub = meta.get("subsample") or {}
     lines = [
         "# KLineFM v0 · 真实全市场信号训练报告", "",
         "## 1. 数据与口径", "",
@@ -75,6 +77,14 @@ def render_report(report: dict[str, Any]) -> str:
         f"- 样本指纹：{d.get('fingerprint', '—')}；输入面板 {d.get('rows', '—')} 行 / "
         f"{d.get('symbols', '—')} 只标的，{d.get('date_start', '—')} ~ {d.get('date_end', '—')}",
     ]
+    if prov.get("symbols_in_seed"):
+        lines.append(
+            f"- 样本数字链：公开行情 CSV（seed）{prov['symbols_in_seed']} 只候选 → "
+            f"确定性抽样 {prov.get('symbols', '—')} 只 / {prov.get('rows', '—')} 行"
+            f"（{prov.get('date_start', '—')} ~ {prov.get('date_end', '—')}，来源 {prov.get('source', '—')}）"
+            f" → bars_start={meta.get('bars_start', '—')} 后 {sub.get('symbols_before', '—')} 只 / "
+            f"{sub.get('rows_before', '—')} 行 → 建模 {d.get('symbols', '—')} 只 / {d.get('rows', '—')} 行"
+        )
     if meta.get("pre_audit_scope"):
         lines.append(f"- 抽样前审计作用域：{meta['pre_audit_scope']}")
     for key, label in (("audit_before", "抽样前"), ("audit_after", "建模子集")):
@@ -116,7 +126,6 @@ def render_report(report: dict[str, Any]) -> str:
     for line in report["conclusion"]:
         lines.append(f"- {line}")
     lines.append("")
-    prov = meta.get("provenance") or {}
     if prov:
         lines.append("## 6. 数据降级字段与阻塞项")
         lines.append("")

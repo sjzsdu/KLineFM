@@ -27,7 +27,7 @@ train:
   lr_head: 0.001
   lr_backbone: 0.00003
   weight_decay: 0.05
-  warmup_steps: 1000
+  warmup_steps: 100
   grad_clip: 1.0
   patience: 4
   loss_weights: {direction: 0.4, excess: 0.4, risk: 0.2}

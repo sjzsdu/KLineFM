@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import random
 import time
 from dataclasses import dataclass
 
@@ -26,6 +27,15 @@ class FitResult:
     epochs_run: int
     best_val_rankic: float
     history: list[dict[str, float]]
+
+
+def set_seed(seed: int) -> None:
+    """在构造模型与训练前统一重置 RNG，保证同 seed 的产物可复现。"""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
 
 
 def _tensors(samples: Samples) -> tuple[torch.Tensor, ...]:
@@ -86,8 +96,7 @@ def _epoch_loss(
 def fit_model(
     model: PatchTSTTriplet, train: Samples, val: Samples, cfg: Experiment, horizon: int = 5
 ) -> FitResult:
-    torch.manual_seed(cfg.seed)
-    np.random.seed(cfg.seed)
+    set_seed(cfg.seed)
     ds = TensorDataset(*_tensors(train))
     generator = torch.Generator().manual_seed(cfg.seed)
     loader = DataLoader(ds, batch_size=cfg.train.batch_size, shuffle=True, generator=generator, num_workers=0)
