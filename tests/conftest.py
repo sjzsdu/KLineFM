@@ -10,7 +10,7 @@ import torch
 torch.backends.mkldnn.enabled = False
 
 
-def make_panel(n_symbols: int = 6, n_days: int = 260, seed: int = 7) -> pd.DataFrame:
+def _make_panel(n_symbols: int = 6, n_days: int = 260, seed: int = 7) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     dates = pd.bdate_range("2017-01-02", periods=n_days)
     bench = 3000.0 * np.exp(np.cumsum(rng.normal(0.0003, 0.01, n_days)))
@@ -45,5 +45,10 @@ def make_panel(n_symbols: int = 6, n_days: int = 260, seed: int = 7) -> pd.DataF
 
 
 @pytest.fixture
+def panel_factory():
+    return _make_panel
+
+
+@pytest.fixture
 def panel() -> pd.DataFrame:
-    return make_panel()
+    return _make_panel()

@@ -6,7 +6,6 @@ import hashlib
 
 import numpy as np
 import pandas as pd
-from conftest import make_panel
 
 from klinefm.data import (
     BARS_COLUMNS,
@@ -55,8 +54,8 @@ def test_limit_flags_derived():
     assert up.tolist() == [True, False] and down.tolist() == [False, True]
 
 
-def test_normalize_panel_and_parquet_roundtrip(tmp_path):
-    panel = make_panel(n_symbols=4, n_days=120)
+def test_normalize_panel_and_parquet_roundtrip(tmp_path, panel_factory):
+    panel = panel_factory(n_symbols=4, n_days=120)
     seed = tmp_path / "seed"
     (seed / "bars").mkdir(parents=True)
     for sym, g in panel.groupby("symbol"):

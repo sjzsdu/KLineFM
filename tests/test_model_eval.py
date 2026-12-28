@@ -6,7 +6,6 @@ import json
 
 import numpy as np
 import torch
-from conftest import make_panel
 
 from klinefm.cli import main as cli_main
 from klinefm.data import SplitSpec, build_samples
@@ -26,10 +25,10 @@ def test_patchtst_forward_shapes_and_freeze():
     assert m.proj.weight.requires_grad
 
 
-def test_eval_metrics_and_baselines():
+def test_eval_metrics_and_baselines(panel_factory):
     spec = SplitSpec(window_len=20, horizons=(1, 5, 20), train_end="2017-07-01",
                      val_end="2017-09-01", test_end="2017-10-15", embargo_days=21, min_history=10)
-    panel = make_panel(n_symbols=8, n_days=220)
+    panel = panel_factory(n_symbols=8, n_days=220)
     train = build_samples(panel, spec, "train")
     val = build_samples(panel, spec, "val")
     val.bucket_edges = train.bucket_edges
@@ -41,8 +40,8 @@ def test_eval_metrics_and_baselines():
     assert set(baselines) == {"buy_and_hold", "momentum_20d", "reversal_5d", "moving_average_cross"}
 
 
-def test_cli_ingest_train_eval_end_to_end(tmp_path):
-    panel = make_panel(n_symbols=6, n_days=220)
+def test_cli_ingest_train_eval_end_to_end(tmp_path, panel_factory):
+    panel = panel_factory(n_symbols=6, n_days=220)
     seed = tmp_path / "seed"
     (seed / "bars").mkdir(parents=True)
     for sym, g in panel.groupby("symbol"):
