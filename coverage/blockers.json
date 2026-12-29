@@ -7,16 +7,39 @@
   {
     "id": "EASTMONEY-RATE-LIMIT",
     "status": "blocked",
-    "detail": "东方财富 push2 行情接口对当前出口 IP 限流，akshare stock_zh_a_hist_em/stock_zh_a_stop_em 不可用；停牌状态由交易日历与缺失 bar 交叉校验，行业由申万 PIT 分类表提供"
+    "detail": "东方财富 push2 行情接口对当前出口 IP 限流，akshare stock_zh_a_hist_em/stock_zh_a_stop_em/stock_bj_a_spot_em 不可用；停牌状态由交易日历与缺失 bar 交叉校验，沪深行业由申万 PIT 分类表提供"
   },
   {
     "id": "BAR-DATE-CUTOFF",
     "status": "disclosed",
-    "detail": "全市场日线权威源最新交易日 2026-09-30；基准指数覆盖至 2026-12-28；2026-10-01 起尚无覆盖全市场且含真实成交额的公开源，未做近似回补"
+    "detail": "全市场日线权威源最新交易日 2026-09-30；权威交易日历与基准指数覆盖至 2026-12-28，其后仍有 58 个交易日（2026-10-08 ~ 2026-12-28）无任何全市场日线；本次覆盖率审计窗口对齐至 2026-09-30，未对 2026-10-01 起做近似回补"
   },
   {
     "id": "BSE-PIT-INDUSTRY",
+    "status": "missing",
+    "scope": "BSE (北交所)",
+    "detail": "BSE 标的缺少申万 PIT 行业分类（Qlib SW2014/SW2021 仅含沪深），industry_code 留空并标 missing；可行替代来源（均需按公告/生效日回溯，不可使用当前快照）：① 北交所官网上市公司行业分类与变更公告（证监会《上市公司行业分类指引》口径）；② 巨潮资讯 akshare.stock_industry_change_cninfo（含变更日期）；③ 申万宏源 / 中证指数行业分类历史（SH/SZ 已用申万一级，扩展到北交所需确认历史覆盖起点）；④ 北交所定期报告主营业务披露按公告日期回溯"
+  },
+  {
+    "id": "BSE-LIMIT-FLAGS",
+    "status": "rule_derived",
+    "scope": "BSE (北交所)",
+    "detail": "北交所 limit_up/limit_down 按 30% 规则与上市首日无涨跌幅因果推导，非交易所官方涨跌停价，未计入沪深 99.26% 官方口径一致率"
+  },
+  {
+    "id": "BSE-DELIST-TRANSFER",
     "status": "disclosed",
-    "detail": "BSE 标的缺少申万 PIT 行业分类（Qlib SW2014/SW2021 仅含沪深），industry_code 留空并如实披露"
+    "scope": "BSE (北交所)",
+    "detail": "北交所历史退市/转板标的未纳入权威 universe：akshare.stock_info_bj_name_code 仅含当前在市 360 只，公网无稳定可复现的北交所历史退市清单，存在残余覆盖缺口"
+  },
+  {
+    "id": "DELISTED-NO-PUBLIC-BARS",
+    "status": "disclosed",
+    "detail": "000787.SZ / 000805.SZ 于 2011 年前后暂停上市直至 2013 年终止上市，Qlib/Tushare 与 Sina 均无对应日线，退市覆盖 263/265=99.2453%（≥99%），如实披露"
+  },
+  {
+    "id": "SOURCE-OHLC-INCONSISTENCY",
+    "status": "disclosed",
+    "detail": "源数据 1 行 OHLC 不一致（688622.SH 2022-09-20，low > min(open,close)），ingest 阶段如实剔除而不修补"
   }
 ]

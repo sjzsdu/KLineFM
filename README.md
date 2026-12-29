@@ -132,29 +132,32 @@ uv run python -m klinefm eval \
 
 > 仅用于量化研究，不构成投资建议；结论仅针对本公开数据与本组窗口，不得外推为投资收益承诺。
 
-### P0.6 全 A 股数据覆盖与 PIT 字段补齐（指纹 `907a58f4f326f0ac`）
+### P0.6 全 A 股数据覆盖与 PIT 字段补齐（指纹 `bd5a49d2e74d0d86`）
 
 权威 `universe.csv` 共 **5,917 只 A 股**（沪主板/深主板/创业板/科创板/北交所，明确排除 B 股 `900xxx.SH` / `200xxx.SZ`；含全部历史退市标的，2011-01-01 起窗口内退市 265 只）。落盘 Parquet **5,835 只 / 14,309,005 行（2011-01-04 ~ 2026-09-30）**，其中成交 13,920,304 行、PIT 停牌 388,701 行。与 P1.5 的 3,806 只 / 47 只退市股相比，残余幸存者偏差已大幅收敛；本单不重跑 P1.5 walk-forward，复核另开任务。
 
 | 验收指标 | 实测 | 阈值 | 结果 |
 |---|---:|---:|---|
+| 权威交易日历命中（`seed/csv/calendar.csv`） | 100%（3825/3825） | 100% | PASS |
 | 逐日在市覆盖率（最低 / 均值） | 99.8984% / 99.9879% | ≥99% | PASS |
 | 退市标的覆盖率（263/265） | 99.2453% | ≥99% | PASS |
 | PIT 因子覆盖率（全行 / 成交行） | 100% / 100% | 100% | PASS |
 | `leakage_audit`（含 `no_bars_after_delist`） | 10/10 | 全绿 | PASS |
 
+- `volume`：全市场统一为「手 = 100 股」；沪深 Qlib 原始即为手，北交所 Sina 股数已 `/100`，`amount` 仍取真实成交额（元）。
 - `is_suspended`：权威日线源交易日历内「标的在市但无成交 bar」判定为 PIT 停牌并保留行（OHLC 前值、volume/amount=0、行业与因子按 PIT 对齐），共 388,701 行；不再对已观测 bar 置 False。
-- `industry_code`：申万一级（SW2014/SW2021）按生效日期区间 asof 对齐，全行非空率 96.68%；缺口来自北交所（Qlib SW 分类不含北交所）与个别退市/停牌早期段，已如实披露。
-- `limit_flags`：直接按交易所官方 `up_limit`/`down_limit` 价判定，覆盖主板 10%、ST 5%、创业板/科创板注册制后 20%、北交所 30% 与新股前 N 日无涨跌幅；历史规则核对 13,635,737 条，一致率 99.26%，残差为除权除息参考价与特别处理标的。
-- `amount`：沪深 `vwap × volume(手) × 100`、北交所 Sina 真实成交额（元），不再用 `close × volume` 近似；与 Sina 抽检相对误差 1.94e-8。
+- `industry_code`：沪深申万一级（SW2014/SW2021）按生效日期区间 asof 对齐，全行非空率 96.68%；北交所明确标 `missing`（留空不伪造），可行替代来源清单见 `coverage/blockers.json` 的 `BSE-PIT-INDUSTRY`。
+- `limit_flags`：沪深直接按交易所官方 `up_limit`/`down_limit` 价判定，覆盖主板 10%、ST 5%、创业板/科创板注册制后 20% 与新股前 N 日无涨跌幅；历史规则核对 13,635,737 条，一致率 99.2594%。北交所为 30% 规则推导标志（`rule_derived`），无官方涨跌停价源，**不计入**上述沪深一致率。
+- `amount`：沪深 `vwap × volume(手) × 100`、北交所 Sina 真实成交额（元），不再用 `close × volume` 近似；7 项公开源抽检（含北交所成交额/单位、停牌、复权因子）全部 PASS，见 `coverage/field_evidence.json`。
+- 审计窗口：权威日线源截止 2026-09-30，审计窗口对齐至该日；权威交易日历与基准指数覆盖至 2026-12-28，其后仍有 58 个交易日（2026-10-08 ~ 2026-12-28）无全市场日线，未近似回补，计入 `coverage.json.calendar_cutoff` 与 `BAR-DATE-CUTOFF`。
 
-**可复现构建（公开源清单见 `seed/csv/source_matrix.json`，产物在 `coverage/`）**：
+**可复现构建（公开源矩阵见 `coverage/coverage.json` 的 `source_matrix`，产物在 `coverage/`）**：
 
 ```bash
 # 1) 按 HTTP Range 选择性下载公开 Qlib CN 1d 数据集（Tushare 派生，跳过财务块）
 uv run python scripts/fetch_qlib_public.py --out-dir seed/qlib
 
-# 2) 合并交易所退市名单、北交所名单 + Sina 日线、腾讯上证指数，构建 CSV seed 与 universe.csv
+# 2) 合并交易所退市名单、北交所名单 + Sina 日线、腾讯上证指数，构建 CSV seed、universe.csv 与 calendar.csv
 uv run python scripts/build_public_seed.py --workers 8
 
 # 3) 转换为本仓库 Parquet 并生成 coverage.json / coverage_report.md / blockers.json
@@ -162,11 +165,11 @@ uv run python -m klinefm ingest --source seed --seed-dir seed/csv \
   --cache-dir data/parquet --start 2011-01-01 --end 2026-12-31 \
   --max-symbols 0 --seed 42 --coverage-out-dir coverage
 
-# 4) 对照公开源抽检 amount / is_suspended / industry_code / limit_flags
+# 4) 对照公开源抽检 amount / is_suspended / industry_code / limit_flags 及北交所三项字段
 uv run python scripts/verify_field_evidence.py
 ```
 
-固定 seed 两次独立进程 ingest 的 Parquet 面板指纹一致（`907a58f4f326f0ac`）。来源矩阵：HuggingFace `joshuaxql/qlib_data`（Qlib CN 1d，2010-01-04 ~ 2026-09-30，含 PIT 复权因子、官方涨跌停价、SW 一级 PIT 行业、ST 区间、stock_basic）、上交所/深交所退市名单、北交所上市公司名单、Sina 日线（北交所 OHLCV + 真实成交额 + 前复权/不复权因子）、腾讯上证综指日线（`index_zh_daily_tx`）。降级与阻塞项（TDX 7709 不可用、东方财富 push2 限流、2026-10-01 后无全市场真实成交额源、北交所 PIT 行业缺口、2 只暂停上市至退市标的无公开日线、1 行源 OHLC 不一致剔除）逐条记录于 `coverage/blockers.json` 与 `coverage/coverage_report.md`。
+固定 seed 两次独立进程 ingest 到不同 cache 目录的 Parquet 面板指纹一致（`bd5a49d2e74d0d86`）。来源矩阵：HuggingFace `joshuaxql/qlib_data`（Qlib CN 1d，2010-01-04 ~ 2026-09-30，含 PIT 复权因子、官方涨跌停价、SW 一级 PIT 行业、ST 区间、stock_basic、交易日历）、上交所/深交所退市名单、北交所上市公司名单、Sina 日线（北交所 OHLCV + 真实成交额 + 前复权/不复权因子）、腾讯上证综指日线（`index_zh_daily_tx`，用于基准价与日历延展）。降级与阻塞项（`TDX-7709`、`EASTMONEY-RATE-LIMIT`、`BAR-DATE-CUTOFF`、`BSE-PIT-INDUSTRY`、`BSE-LIMIT-FLAGS`、`BSE-DELIST-TRANSFER`、`DELISTED-NO-PUBLIC-BARS`、`SOURCE-OHLC-INCONSISTENCY`）逐条记录于 `coverage/blockers.json` 与 `coverage/coverage_report.md`。
 
 > 仅用于量化研究，不构成投资建议；结论仅针对本公开数据，不得外推为投资收益承诺。
 
@@ -177,4 +180,4 @@ uv run python scripts/verify_field_evidence.py
 4. P0.6 全 A 股数据覆盖与 PIT 字段补齐（本轮完成，覆盖率与字段证据达标）
 5. P1.6 基于全 A 股底座重跑 walk-forward 与基线对照（待办）
 6. P2 横截面注意力 + 自监督预训练（待复核结论后再决定）
-5. P3 视觉分支、置信度解释与研判界面
+7. P3 视觉分支、置信度解释与研判界面

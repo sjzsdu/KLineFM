@@ -65,7 +65,7 @@
       }
     ],
     "pass": true,
-    "note": "按申万一级行业生效日期区间 asof 对齐，变更日前后的 industry_code 不同"
+    "note": "沪深按申万一级行业生效日期区间 asof 对齐；北交所 industry_code 标 missing（见 blockers.json）"
   },
   "limit_flags": {
     "symbol": "000001.SZ",
@@ -76,7 +76,50 @@
     "prev_close": 14.25,
     "rule_10pct_price": 15.68,
     "pass": true,
-    "note": "limit_up 取自交易所官方涨跌停价；与主板 10% 历史规则交叉核对"
+    "note": "沪深 limit_up 取自交易所官方涨跌停价；北交所为 30% 规则推导，不计入 99.26% 官方核对口径"
+  },
+  "bse_amount": {
+    "symbol": "920000.BJ",
+    "trade_date": "2025-12-31",
+    "panel_volume_lots": 10445.91,
+    "sina_volume_shares": 1044591.0,
+    "sina_volume_lots": 10445.91,
+    "panel_amount_yuan": 20388648.0,
+    "sina_amount_yuan": 20388648.0,
+    "volume_lots_100x_close_yuan": 20191944.029999997,
+    "volume_lots_rel_diff": 0.0,
+    "amount_rel_diff": 0.0,
+    "amount_vs_volume100xclose_rel_diff": 0.009647720143091515,
+    "pass": true,
+    "note": "Sina 北交所 volume 为股，面板已 /100 统一为手；amount≈volume(手)×100×close 交叉核对"
+  },
+  "bse_is_suspended": {
+    "symbol": "920000.BJ",
+    "trade_date": "2021-07-09",
+    "peer_symbol": "920010.BJ",
+    "panel_is_suspended": true,
+    "panel_volume": 0.0,
+    "panel_amount": 0.0,
+    "bench_close": 3524.09,
+    "sina_self_has_bar": false,
+    "sina_peer_has_bar": true,
+    "pass": true,
+    "note": "北交所停牌日保留行（volume/amount=0）；对照 Sina 本标的无 bar、同日北交所同业有 bar、基准指数有收盘"
+  },
+  "bse_adj_factor": {
+    "symbol": "920000.BJ",
+    "ex_date": "2021-06-17",
+    "sina_raw_close": 6.26,
+    "sina_qfq_close": 5.87,
+    "sina_ex_date_ratio": 0.9376996805111821,
+    "panel_factor_ex_date": 0.9376996805111821,
+    "panel_factor_before": 0.7693370165745856,
+    "sina_before_date_ratio": 0.768929503916449,
+    "outstanding_share_before": 24882221.0,
+    "outstanding_share_ex": 29858665.0,
+    "factor_step": 1.2188412364274612,
+    "pass": true,
+    "note": "北交所 PIT 复权因子按 Sina raw/qfq 除权除息跳变构造阶梯函数，避免分位取整噪声"
   },
   "all_pass": true
 }

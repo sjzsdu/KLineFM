@@ -57,6 +57,19 @@ def test_daily_coverage_and_report(tmp_path, panel):
     assert not cov2["overall_pass"] and cov2["daily_listed_coverage"]["missing_symbol_days"] > 0
     assert any(x["symbol"] == uni["symbol"].iloc[0] for x in cov2["daily_listed_coverage"]["uncovered_examples"])
 
+    # Authoritative calendar: deleting all bars of one trading day must be visible.
+    cal = pd.Series(sorted(panel["trade_date"].unique()))
+    day = cal.iloc[len(cal) // 2]
+    gap_day = panel[panel["trade_date"] != day]
+    cov3 = compute_coverage(gap_day, uni, start="2017-01-01", end="2017-12-31",
+                            calendar=cal, audit=audit_pit(gap_day, SPEC))
+    assert cov3["window"]["n_trading_days"] == len(cal)
+    assert cov3["calendar_coverage"]["missing_calendar_day_count"] == 1
+    assert str(day.date()) in cov3["calendar_coverage"]["missing_calendar_days"]
+    assert cov3["daily_listed_coverage"]["min"] < 0.99
+    assert not cov3["checks"]["calendar_days_present"]
+    assert not cov3["overall_pass"]
+
 
 def test_full_pit_seed_ingest_no_silent_degradation(tmp_path, panel_factory):
     panel = panel_factory(n_symbols=5, n_days=160)
@@ -93,8 +106,11 @@ def test_full_pit_seed_ingest_no_silent_degradation(tmp_path, panel_factory):
     assert loaded["industry_code"].eq("801010.SI").all()
     assert np.allclose(loaded["amount"].to_numpy(), panel.sort_values(["symbol", "trade_date"])["amount"].to_numpy())
 
-    # Fixed seed: repeated ingest produces identical panel fingerprint.
-    loaded2 = load_parquet(cache)
+    # Fixed seed: a second independent ingest into a different cache produces the same fingerprint.
+    cache2 = tmp_path / "cache2"
+    ingest_public_seed(seed, cache2, start="2017-01-01", end="2018-06-01",
+                       coverage_out_dir=tmp_path / "coverage2", spec=SPEC)
+    loaded2 = load_parquet(cache2)
     def fp(df: pd.DataFrame) -> str:
         return hashlib.sha256(pd.util.hash_pandas_object(df, index=False).to_numpy().tobytes()).hexdigest()
 

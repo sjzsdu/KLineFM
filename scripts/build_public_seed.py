@@ -276,8 +276,15 @@ def _build_bse(
         dates, obs, valid, last_close = dates[keep], obs.iloc[keep], valid[keep], last_close[keep]
         close = obs["close"].to_numpy(dtype=np.float64)
         ratio = obs["qfq_close"].to_numpy(dtype=np.float64) / np.where(valid, close, np.nan)
-        factor = pd.Series(np.where(valid, ratio, np.nan)).ffill().to_numpy()
-        vol = np.where(valid, pd.to_numeric(obs["volume"], errors="coerce").fillna(0.0).to_numpy(), 0.0)
+        # Keep factor as a PIT step function: qfq prices are rounded to cents, so
+        # only jumps >0.5% (ex-dividend/ex-rights) change the cumulative factor.
+        jump = np.zeros(len(dates), dtype=bool)
+        jump[first_valid] = True
+        jump[first_valid + 1 :] |= np.abs(np.diff(np.nan_to_num(ratio, nan=0.0))[first_valid:]) > 0.005
+        factor = pd.Series(np.where(jump, ratio, np.nan)).ffill().to_numpy()
+        # Sina volume is in shares (股); the panel standard is lots (手 = 100 股),
+        # matching Qlib/Tushare volume. amount remains real turnover in yuan.
+        vol = np.where(valid, pd.to_numeric(obs["volume"], errors="coerce").fillna(0.0).to_numpy() / 100.0, 0.0)
         amount = np.where(valid, pd.to_numeric(obs["amount"], errors="coerce").fillna(0.0).to_numpy(), 0.0)
         o = np.where(valid, pd.to_numeric(obs["open"], errors="coerce").to_numpy(), last_close)
         h = np.where(valid, pd.to_numeric(obs["high"], errors="coerce").to_numpy(), last_close)
@@ -437,6 +444,11 @@ def build(qlib: Path, out_dir: Path, *, start: str = "2011-01-01", end: str = "2
     bench_df = pd.DataFrame({"trade_date": bench.index.strftime("%Y-%m-%d"), "bench_close": bench.to_numpy()})
     bench_df = bench_df[(bench_df["trade_date"] >= "2009-01-01") & (bench_df["trade_date"] <= end)]
     bench_df.to_csv(out_dir / "bench_close.csv", index=False)
+    # Authoritative A-share trading calendar: Qlib calendar extended by the SSE
+    # Composite index trading days after Qlib's bar cutoff.
+    full_calendar = pd.DatetimeIndex(sorted(set(cal) | {pd.Timestamp(d) for d in bench_df["trade_date"]}))
+    pd.DataFrame({"trade_date": full_calendar.strftime("%Y-%m-%d")}).to_csv(out_dir / "calendar.csv", index=False)
+    cutoff_days = full_calendar[(full_calendar > cal[-1]) & (full_calendar <= e)]
     pd.DataFrame(delist_parts).to_csv(out_dir / "delisted.csv", index=False)
     industry.to_csv(out_dir / "industry_pit.csv", index=False)
     st.to_csv(out_dir / "st_pit.csv", index=False)
@@ -447,7 +459,8 @@ def build(qlib: Path, out_dir: Path, *, start: str = "2011-01-01", end: str = "2
     source_matrix = {
         "generated_at_utc": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),
         "window": {"start": start, "end": end, "bar_date_end": str(cal[-1].date()),
-                   "bench_date_end": str(bench.index.max().date())},
+                   "bench_date_end": str(bench.index.max().date()),
+                   "calendar_days_after_bar_cutoff": int(len(cutoff_days))},
         "sources": [
             {"name": "Qlib CN 1d (Tushare-derived)", "url": QLIB_URL,
              "fetcher": "scripts/fetch_qlib_public.py",
@@ -461,13 +474,16 @@ def build(qlib: Path, out_dir: Path, *, start: str = "2011-01-01", end: str = "2
             {"name": "Sina daily bars (BSE)", "api": "akshare.stock_zh_a_hist_sina",
              "covers": ["BSE OHLCV, real amount (元), qfq/raw -> PIT adj_factor"]},
             {"name": "SSE Composite index", "api": "akshare.index_zh_daily_tx(sh000001)",
-             "covers": ["bench_close daily"]},
+             "covers": ["bench_close daily", "authoritative trading calendar extension after bar cutoff"]},
         ],
         "excluded": ["B shares (900xxx.SH / 200xxx.SZ)"],
+        "volume_unit": "手 (100 股)，沪深 Qlib 原始为手、北交所 Sina 股数已 /100",
         "limit_rule_reconciliation": {
             "checked": rule_checked, "mismatch": rule_mismatch,
             "match_rate": (1 - rule_mismatch / rule_checked) if rule_checked else None,
-            "note": "Official exchange up_limit price vs historical board/ST rule (10%/5%/20%/30%)",
+            "scope": "SSE/SZSE only (official up_limit price)",
+            "note": "沪深交易所官方 up_limit 价 vs 历史板块/ST/新股规则；"
+                    "北交所 30% 规则推导标志未纳入该一致率，因 Sina 无官方涨跌停价字段",
         },
         "exchange_delist_crosscheck": {
             "sse_rows": int(len(sh_delist)), "szse_rows": int(len(sz_delist)),
@@ -477,6 +493,8 @@ def build(qlib: Path, out_dir: Path, *, start: str = "2011-01-01", end: str = "2
                 set(exchange_delist[~exchange_delist["code"].str.startswith(("200", "900"))]["code"])
                 - set(sb.loc[sb["delist_date"].notna(), "code"])
             ),
+            "bse_note": "北交所退市/转板标的未纳入核对：akshare.stock_info_bj_name_code 仅返回当前在市名单，"
+                        "公网无稳定可复现的北交所历史退市/转板清单；BSE universe 仅覆盖当前在市 360 只，存在残余覆盖缺口",
         },
         **bse_stats,
     }
@@ -485,13 +503,32 @@ def build(qlib: Path, out_dir: Path, *, start: str = "2011-01-01", end: str = "2
         {"id": "TDX-7709", "status": "blocked",
          "detail": "公网 TDX 7709 行情服务不可用；改用 Qlib/Tushare 派生公开日线与 Sina 回补"},
         {"id": "EASTMONEY-RATE-LIMIT", "status": "blocked",
-         "detail": "东方财富 push2 行情接口对当前出口 IP 限流，akshare stock_zh_a_hist_em/stock_zh_a_stop_em 不可用；"
-                   "停牌状态由交易日历与缺失 bar 交叉校验，行业由申万 PIT 分类表提供"},
+         "detail": "东方财富 push2 行情接口对当前出口 IP 限流，akshare stock_zh_a_hist_em/stock_zh_a_stop_em/stock_bj_a_spot_em 不可用；"
+                   "停牌状态由交易日历与缺失 bar 交叉校验，沪深行业由申万 PIT 分类表提供"},
         {"id": "BAR-DATE-CUTOFF", "status": "disclosed",
-         "detail": f"全市场日线权威源最新交易日 {cal[-1].date()}；基准指数覆盖至 {bench.index.max().date()}；"
-                   "2026-10-01 起尚无覆盖全市场且含真实成交额的公开源，未做近似回补"},
-        {"id": "BSE-PIT-INDUSTRY", "status": "disclosed",
-         "detail": "BSE 标的缺少申万 PIT 行业分类（Qlib SW2014/SW2021 仅含沪深），industry_code 留空并如实披露"},
+         "detail": f"全市场日线权威源最新交易日 {cal[-1].date()}；权威交易日历与基准指数覆盖至 {bench.index.max().date()}，"
+                   f"其后仍有 {len(cutoff_days)} 个交易日（{cutoff_days.min().date() if len(cutoff_days) else '—'} ~ "
+                   f"{cutoff_days.max().date() if len(cutoff_days) else '—'}）无任何全市场日线；"
+                   "本次覆盖率审计窗口对齐至 2026-09-30，未对 2026-10-01 起做近似回补"},
+        {"id": "BSE-PIT-INDUSTRY", "status": "missing", "scope": "BSE (北交所)",
+         "detail": "BSE 标的缺少申万 PIT 行业分类（Qlib SW2014/SW2021 仅含沪深），industry_code 留空并标 missing；"
+                   "可行替代来源（均需按公告/生效日回溯，不可使用当前快照）："
+                   "① 北交所官网上市公司行业分类与变更公告（证监会《上市公司行业分类指引》口径）；"
+                   "② 巨潮资讯 akshare.stock_industry_change_cninfo（含变更日期）；"
+                   "③ 申万宏源 / 中证指数行业分类历史（SH/SZ 已用申万一级，扩展到北交所需确认历史覆盖起点）；"
+                   "④ 北交所定期报告主营业务披露按公告日期回溯"},
+        {"id": "BSE-LIMIT-FLAGS", "status": "rule_derived", "scope": "BSE (北交所)",
+         "detail": "北交所 limit_up/limit_down 按 30% 规则与上市首日无涨跌幅因果推导，"
+                   "非交易所官方涨跌停价，未计入沪深 99.26% 官方口径一致率"},
+        {"id": "BSE-DELIST-TRANSFER", "status": "disclosed", "scope": "BSE (北交所)",
+         "detail": "北交所历史退市/转板标的未纳入权威 universe：akshare.stock_info_bj_name_code 仅含当前在市 360 只，"
+                   "公网无稳定可复现的北交所历史退市清单，存在残余覆盖缺口"},
+        {"id": "DELISTED-NO-PUBLIC-BARS", "status": "disclosed",
+         "detail": "000787.SZ / 000805.SZ 于 2011 年前后暂停上市直至 2013 年终止上市，"
+                   "Qlib/Tushare 与 Sina 均无对应日线，退市覆盖 263/265=99.2453%（≥99%），如实披露"},
+        {"id": "SOURCE-OHLC-INCONSISTENCY", "status": "disclosed",
+         "detail": "源数据 1 行 OHLC 不一致（688622.SH 2022-09-20，low > min(open,close)），"
+                   "ingest 阶段如实剔除而不修补"},
     ]
     (out_dir / "blockers.json").write_text(json.dumps(blockers, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     manifest = {
@@ -558,8 +595,9 @@ def reconcile_limits(qlib: Path, out_dir: Path, start: str) -> dict:
     data["limit_rule_reconciliation"] = {
         "checked": checked, "mismatch": mismatch,
         "match_rate": (1 - mismatch / checked) if checked else None,
-        "note": "Official exchange up_limit price vs historical board/ST/IPO rule (10%/5%/20%/30%); "
-                "residual mismatches are ex-dividend/ex-rights reference prices and special ST cases",
+        "scope": "SSE/SZSE only (official up_limit price)",
+        "note": "沪深交易所官方 up_limit 价 vs 历史板块/ST/IPO 规则（10%/5%/20%）；"
+                "残差为除权除息参考价与特别处理标的；北交所 30% 规则推导标志未计入",
     }
     mx.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return data["limit_rule_reconciliation"]

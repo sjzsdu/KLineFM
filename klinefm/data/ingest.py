@@ -301,9 +301,19 @@ def ingest_public_seed(
     if universe_path.is_file():
         universe = pd.read_csv(universe_path)
         universe.to_parquet(aux / "universe.parquet", index=False)
+        calendar_path = seed_dir / "calendar.csv"
+        calendar = pd.read_csv(calendar_path) if calendar_path.is_file() else None
+        if calendar is not None:
+            calendar.to_parquet(aux / "calendar.parquet", index=False)
+            cal_dates = pd.DatetimeIndex(pd.to_datetime(calendar["trade_date"]))
+        else:
+            cal_dates = pd.DatetimeIndex(sorted(panel["trade_date"].unique()))
+        data_end = panel["trade_date"].max()
+        coverage_end = min(pd.Timestamp(end), data_end)
+        after = cal_dates[(cal_dates > data_end) & (cal_dates <= pd.Timestamp(end))]
         coverage = compute_coverage(
-            panel, universe, start=start, end=end,
-            source_matrix=source_matrix, blockers=blockers, audit=audit,
+            panel, universe, start=start, end=str(coverage_end.date()),
+            source_matrix=source_matrix, blockers=blockers, audit=audit, calendar=cal_dates,
         )
         coverage["source"] = "public_seed_to_parquet"
         coverage["symbols_in_seed"] = total_symbols
@@ -311,12 +321,33 @@ def ingest_public_seed(
         coverage["seed"] = seed
         coverage["leakage_audit"] = audit
         coverage["dropped_invalid_ohlcv_rows"] = dropped_invalid
+        coverage["calendar_cutoff"] = {
+            "requested_end": str(end), "audit_end": str(coverage_end.date()),
+            "trading_days": int(len(after)),
+            "first_date": str(after.min().date()) if len(after) else None,
+            "last_date": str(after.max().date()) if len(after) else None,
+            "reason": "全市场日线权威源截止；基准指数与交易日历有后续交易日但无全市场真实成交额日线，未近似回补",
+        }
         coverage["degraded_fields"] = {
-            "industry_code": {"status": "ok" if coverage["field_nonnull_rate"]["industry_code"]["all_rows"] > 0.99
-                              else "partial", "detail": "申万一级 PIT 行业分类按生效日期对齐"},
+            "industry_code": {
+                "status": "partial",
+                "detail": "沪深使用申万一级 PIT 行业分类按生效日期对齐；北交所行业缺失，见 bse_industry_code (missing)",
+            },
+            "bse_industry_code": {
+                "status": "missing", "scope": "BSE (北交所)",
+                "detail": "Qlib SW2014/SW2021 仅含沪深；北交所 industry_code 留空，不伪造",
+                "alternative_sources": [
+                    "北交所官网上市公司行业分类与变更公告（证监会《上市公司行业分类指引》口径，按公告生效日回溯）",
+                    "巨潮资讯 stock_industry_change_cninfo（按变更日期回溯）",
+                    "申万宏源/中证指数行业分类历史（需确认北交所历史覆盖起点）",
+                    "北交所定期报告主营业务披露（按公告日期回溯）",
+                ],
+            },
             "is_suspended": {"status": "ok", "detail": "交易日历内缺失 bar 且标的在市判定为 PIT 停牌"},
-            "limit_flags": {"status": "ok", "detail": "交易所官方涨跌停价判定的涨跌停标志"},
-            "amount": {"status": "ok", "detail": "vwap*volume*100（沪深）或 Sina 成交额（北交所），真实成交额（元）"},
+            "limit_flags": {"status": "ok", "scope": "SSE/SZSE", "detail": "交易所官方涨跌停价判定的涨跌停标志"},
+            "bse_limit_flags": {"status": "rule_derived", "scope": "BSE (北交所)",
+                                "detail": "30% 规则 + 上市首日无涨跌幅因果推导，未计入沪深官方一致率"},
+            "amount": {"status": "ok", "detail": "vwap*volume(手)*100（沪深）或 Sina 成交额（北交所，元），真实成交额（元）"},
         }
         write_coverage_report(coverage, coverage_out_dir or aux)
     else:

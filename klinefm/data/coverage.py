@@ -9,10 +9,21 @@ import numpy as np
 import pandas as pd
 
 
+def _calendar_dates(calendar: pd.Series | pd.DatetimeIndex | pd.DataFrame | None) -> pd.DatetimeIndex | None:
+    if calendar is None:
+        return None
+    if isinstance(calendar, pd.DataFrame):
+        col = "trade_date" if "trade_date" in calendar.columns else calendar.columns[0]
+        calendar = calendar[col]
+    return pd.DatetimeIndex(sorted(pd.to_datetime(calendar).unique()))
+
+
 def _daily_matrices(
-    panel: pd.DataFrame, universe: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp
+    panel: pd.DataFrame, universe: pd.DataFrame, start: pd.Timestamp, end: pd.Timestamp,
+    calendar: pd.Series | pd.DatetimeIndex | pd.DataFrame | None = None,
 ) -> tuple[pd.DatetimeIndex, list[str], np.ndarray, np.ndarray, np.ndarray]:
-    dates = pd.DatetimeIndex(sorted(panel["trade_date"].unique()))
+    cal = _calendar_dates(calendar)
+    dates = cal if cal is not None else pd.DatetimeIndex(sorted(panel["trade_date"].unique()))
     dates = dates[(dates >= start) & (dates <= end)]
     symbols = sorted(universe["symbol"].astype(str).unique().tolist())
     d_pos = {d: i for i, d in enumerate(dates)}
@@ -59,12 +70,19 @@ def compute_coverage(
     source_matrix: dict | None = None,
     blockers: list[dict] | None = None,
     audit: dict[str, bool] | None = None,
+    calendar: pd.Series | pd.DatetimeIndex | pd.DataFrame | None = None,
 ) -> dict:
-    """计算逐日在市覆盖率、退市覆盖率、PIT 因子覆盖率与字段非空率。"""
+    """计算逐日在市覆盖率、退市覆盖率、PIT 因子覆盖率与字段非空率。
+
+    传入权威交易日历时，分母包含 [start, end] 内全部交易日；整日缺失的 bar 会被
+    计入 missing_symbol_days 并拉低最低覆盖率，不被静默跳过。
+    """
     s = pd.Timestamp(start)
     e = pd.Timestamp(end) if end else panel["trade_date"].max()
     sub = panel[(panel["trade_date"] >= s) & (panel["trade_date"] <= e)].copy()
-    dates, symbols, active, observed, listed = _daily_matrices(sub, universe, s, e)
+    dates, symbols, active, observed, listed = _daily_matrices(sub, universe, s, e, calendar)
+    panel_days = set(pd.to_datetime(sub["trade_date"].unique()))
+    missing_calendar_days = [str(d.date()) for d in dates if d not in panel_days]
     expected_daily = active.sum(axis=1)
     covered_daily = (active & observed).sum(axis=1)
     missing_mask = active & ~observed
@@ -111,8 +129,9 @@ def compute_coverage(
     for col in ("industry_code", "delisted_date", "is_suspended", "limit_up", "limit_down"):
         s_col = sub[col]
         if col == "industry_code":
-            all_rate = float((s_col.astype(str).str.len() > 0).mean()) if n_all else 0.0
-            tr_rate = float((s_col.astype(str).str.len() > 0)[trading].mean()) if n_trading else 0.0
+            nonblank = s_col.notna() & (s_col.astype(str).str.len() > 0)
+            all_rate = float(nonblank.mean()) if n_all else 0.0
+            tr_rate = float(nonblank[trading].mean()) if n_trading else 0.0
         else:
             all_rate = float(s_col.notna().mean()) if n_all else 0.0
             tr_rate = float(s_col.notna()[trading].mean()) if n_trading else 0.0
@@ -132,9 +151,11 @@ def compute_coverage(
     delist_rate = len(delist_covered) / len(delist_syms) if delist_syms else 1.0
     audit_ok = bool(audit) and all(audit.values())
     thresholds = {
-        "daily_listed_min": 0.99, "delisted_min": 0.99, "pit_factor_min": 1.0, "leakage_audit_all": True,
+        "daily_listed_min": 0.99, "delisted_min": 0.99, "pit_factor_min": 1.0,
+        "leakage_audit_all": True, "calendar_days_present": True,
     }
     checks = {
+        "calendar_days_present": len(missing_calendar_days) == 0,
         "daily_listed_coverage": min_daily >= thresholds["daily_listed_min"],
         "delisted_coverage": delist_rate >= thresholds["delisted_min"],
         "pit_factor_all_rows": pit_factor_rate >= thresholds["pit_factor_min"],
@@ -160,6 +181,13 @@ def compute_coverage(
             "date_start": str(sub["trade_date"].min().date()) if n_all else None,
             "date_end": str(sub["trade_date"].max().date()) if n_all else None,
         },
+        "calendar_coverage": {
+            "calendar_days": int(len(dates)),
+            "panel_days": int(len(dates) - len(missing_calendar_days)),
+            "missing_calendar_days": missing_calendar_days[:100],
+            "missing_calendar_day_count": int(len(missing_calendar_days)),
+            "calendar_day_coverage": float((len(dates) - len(missing_calendar_days)) / len(dates)) if len(dates) else 0.0,
+        },
         "daily_listed_coverage": {
             "min": min_daily, "mean": mean_daily,
             "days_below_99pct": int((ratio < 0.99).sum()),
@@ -179,6 +207,7 @@ def compute_coverage(
             "missing_rows": int(n_all - pit_factor_rows),
             "missing_trading_rows": int(n_trading - pit_factor_trading),
         },
+        "leakage_audit_checks": len(audit or {}),
         "field_nonnull_rate": field_nonnull,
         "limit_rule_reconciliation": sm.get("limit_rule_reconciliation", {}),
         "source_matrix": sm.get("sources", []),
@@ -203,8 +232,12 @@ def write_coverage_report(coverage: dict, out_dir: Path) -> tuple[Path, Path, Pa
     u = coverage["universe"]
     p = coverage["panel"]
     d = coverage["daily_listed_coverage"]
+    cal = coverage["calendar_coverage"]
     f = coverage["pit_factor_coverage"]
     chk = coverage["checks"]
+    n_audit = coverage.get("leakage_audit_checks", 0)
+    audit_text = f"{n_audit}/{n_audit} 通过" if chk["leakage_audit"] else "存在失败项"
+
     def verdict(key: str) -> str:
         return "PASS" if chk[key] else "FAIL"
 
@@ -212,7 +245,8 @@ def write_coverage_report(coverage: dict, out_dir: Path) -> tuple[Path, Path, Pa
     lines = [
         "# KLineFM 全 A 股数据覆盖与 PIT 字段审计报告",
         "",
-        f"- 审计窗口：{w['start']} ~ {w['end']}（{w['n_trading_days']} 个交易日）",
+        f"- 审计窗口：{w['start']} ~ {w['end']}（权威交易日历 {cal['calendar_days']} 个交易日，"
+        f"面板命中 {cal['panel_days']} 个，整日缺失 {cal['missing_calendar_day_count']} 个）",
         f"- 权威 universe：{u['symbols']} 只 A 股（明确排除 B 股：{', '.join(u['excluded']) or '无'}），"
         f"窗口内退市 {u['delisted_in_window']} 只",
         f"- 落盘面板：{p['symbols']} 只 / {p['rows']:,} 行（成交 {p['trading_rows']:,} 行，"
@@ -222,18 +256,27 @@ def write_coverage_report(coverage: dict, out_dir: Path) -> tuple[Path, Path, Pa
         "",
         "| 指标 | 实测 | 阈值 | 结果 |",
         "|---|---:|---:|---|",
+        f"| 权威交易日历命中 | {cal['calendar_day_coverage']:.4%}（{cal['panel_days']}/{cal['calendar_days']}）"
+        f" | 100% | {verdict('calendar_days_present')} |",
         f"| 逐日在市覆盖率（最低 / 均值） | {d['min']:.4%} / {d['mean']:.4%} | ≥99% | {verdict('daily_listed_coverage')} |",
         f"| 退市标的覆盖率 | {u['delisted_coverage']:.4%}（{u['delisted_covered']}/{u['delisted_in_window']}）"
         f" | ≥99% | {verdict('delisted_coverage')} |",
         f"| PIT 因子覆盖率（全行 / 成交行） | {f['all_rows']:.4%} / {f['trading_rows']:.4%}"
         f" | 100% | {'PASS' if pit_ok else 'FAIL'} |",
-        f"| leakage_audit | {'10/10 通过' if chk['leakage_audit'] else '存在失败项'}"
-        f" | 全绿 | {verdict('leakage_audit')} |",
+        f"| leakage_audit | {audit_text} | 全绿 | {verdict('leakage_audit')} |",
         "",
         f"- 低于 99% 的交易日数：{d['days_below_99pct']}；缺失标的-日合计：{d['missing_symbol_days']}",
         f"- 暂停上市（静态上市/退市区间内但无实际交易）标的-日：{coverage['suspended_listing_disclosure']['symbol_days']:,}"
         f"（{coverage['suspended_listing_disclosure']['symbols']} 只标的，逐标的天数见 coverage.json；不计入在市分母）",
         f"- 源数据 OHLC 不一致剔除行：{coverage.get('dropped_invalid_ohlcv_rows', 0)}（如实剔除，不修补）",
+    ]
+    cutoff = coverage.get("calendar_cutoff")
+    if cutoff:
+        lines.append(
+            f"- 日线源截止后的未覆盖交易日：{cutoff['trading_days']} 个"
+            f"（{cutoff['first_date']} ~ {cutoff['last_date']}，审计窗口已对齐到日线源末日，原因见 blockers.json）"
+        )
+    lines += [
         "",
         "## 字段非空率（全行 / 成交行）",
         "",
@@ -252,10 +295,11 @@ def write_coverage_report(coverage: dict, out_dir: Path) -> tuple[Path, Path, Pa
             "",
             "## 涨跌停口径核对",
             "",
-            f"- 交易所官方 `up_limit` 与历史规则（主板 10% / ST 5% / 创业板与科创板注册制后 20% / 北交所 30% / "
+            f"- 沪深交易所官方 `up_limit` 与历史规则（主板 10% / ST 5% / 创业板与科创板注册制后 20% / "
             f"新股前 N 日无涨跌幅）核对 {rec.get('checked', 0):,} 条，不一致 {rec.get('mismatch', 0):,} 条，"
             f"一致率 {rec.get('match_rate', 0):.4%}；残差来自除权除息参考价与个别特别处理标的。",
-            "- 落盘 `limit_up` / `limit_down` 直接取自交易所官方涨跌停价，非仅由收盘价近似推导。",
+            "- 沪深落盘 `limit_up` / `limit_down` 直接取自交易所官方涨跌停价；"
+            "北交所为 30% 规则推导标志（未计入上述一致率，原因见 blockers.json）。",
         ]
     lines += ["", "## 降级清单与阻塞项", ""]
     blockers = coverage.get("blockers", [])
