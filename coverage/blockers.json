@@ -1,0 +1,22 @@
+[
+  {
+    "id": "TDX-7709",
+    "status": "blocked",
+    "detail": "公网 TDX 7709 行情服务不可用；改用 Qlib/Tushare 派生公开日线与 Sina 回补"
+  },
+  {
+    "id": "EASTMONEY-RATE-LIMIT",
+    "status": "blocked",
+    "detail": "东方财富 push2 行情接口对当前出口 IP 限流，akshare stock_zh_a_hist_em/stock_zh_a_stop_em 不可用；停牌状态由交易日历与缺失 bar 交叉校验，行业由申万 PIT 分类表提供"
+  },
+  {
+    "id": "BAR-DATE-CUTOFF",
+    "status": "disclosed",
+    "detail": "全市场日线权威源最新交易日 2026-09-30；基准指数覆盖至 2026-12-28；2026-10-01 起尚无覆盖全市场且含真实成交额的公开源，未做近似回补"
+  },
+  {
+    "id": "BSE-PIT-INDUSTRY",
+    "status": "disclosed",
+    "detail": "BSE 标的缺少申万 PIT 行业分类（Qlib SW2014/SW2021 仅含沪深），industry_code 留空并如实披露"
+  }
+]

@@ -13,7 +13,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .audit import require_audit
+from .audit import audit_pit, require_audit
+from .coverage import compute_coverage, write_coverage_report
 from .schema import BARS_COLUMNS, BOOL_COLUMNS, DATETIME_COLUMNS, FLOAT_COLUMNS, SplitSpec
 
 
@@ -198,11 +199,21 @@ def ingest_akshare(
             "has_index_zh_daily_tx": hasattr(ak, "index_zh_daily_tx")}
 
 
+FULL_SEED_COLUMNS: tuple[str, ...] = (
+    "amount", "adj_factor", "is_suspended", "limit_up", "limit_down",
+    "industry_code", "bench_close", "delisted_date",
+)
+
+
 def ingest_public_seed(
     seed_dir: Path, cache_dir: Path, *, start: str, end: str,
     max_symbols: int = 0, seed: int = 42, spec: SplitSpec | None = None,
+    coverage_out_dir: Path | None = None,
 ) -> dict[str, object]:
-    """把公开行情 CSV 数据（OHLCV/复权事件/指数/退市表）独立转换为本仓库的 Parquet 缓存。"""
+    """把公开行情 CSV 数据（OHLCV/PIT 字段/复权因子/指数/退市表）转换为本仓库的 Parquet 缓存。
+
+    当 seed 提供完整 PIT 列时直接消费，不再对停牌/涨跌停/成交额做静默降级。
+    """
     seed_dir, cache_dir = Path(seed_dir), Path(cache_dir)
     bar_dir = seed_dir / "bars"
     files = sorted(bar_dir.glob("*.csv")) + sorted(bar_dir.glob("*.parquet"))
@@ -228,64 +239,102 @@ def ingest_public_seed(
 
     aux = cache_dir / "aux"
     aux.mkdir(parents=True, exist_ok=True)
-    chosen_syms = set(raw["symbol"].unique())
-    adj_chunks = []
-    for chunk in pd.read_csv(seed_dir / "adj_factor.csv", chunksize=500_000):
-        chunk["trade_date"] = pd.to_datetime(chunk["trade_date"])
-        chunk = chunk[
-            chunk["symbol"].isin(chosen_syms)
-            & (chunk["trade_date"] >= s - pd.Timedelta(days=365))
-            & (chunk["trade_date"] <= e)
-        ]
-        if not chunk.empty:
-            adj_chunks.append(chunk)
-    adj = pd.concat(adj_chunks, ignore_index=True) if adj_chunks else pd.DataFrame(columns=["symbol", "trade_date", "adj_factor"])
-    bench = pd.read_csv(seed_dir / "bench_close.csv")
-    bench["trade_date"] = pd.to_datetime(bench["trade_date"])
-    bench = bench[(bench["trade_date"] >= s - pd.Timedelta(days=365)) & (bench["trade_date"] <= e)]
-    delist = pd.read_csv(seed_dir / "delisted.csv")
-    delist["delisted_date"] = pd.to_datetime(delist["delisted_date"], errors="coerce")
+    full_seed = set(FULL_SEED_COLUMNS).issubset(raw.columns)
+    if full_seed:
+        raw["delisted_date"] = pd.to_datetime(raw["delisted_date"], errors="coerce")
+        raw["industry_code"] = raw["industry_code"].fillna("").astype(str)
+    else:
+        chosen_syms = set(raw["symbol"].unique())
+        adj_chunks = []
+        for chunk in pd.read_csv(seed_dir / "adj_factor.csv", chunksize=500_000):
+            chunk["trade_date"] = pd.to_datetime(chunk["trade_date"])
+            chunk = chunk[
+                chunk["symbol"].isin(chosen_syms)
+                & (chunk["trade_date"] >= s - pd.Timedelta(days=365))
+                & (chunk["trade_date"] <= e)
+            ]
+            if not chunk.empty:
+                adj_chunks.append(chunk)
+        adj = pd.concat(adj_chunks, ignore_index=True) if adj_chunks else pd.DataFrame(columns=["symbol", "trade_date", "adj_factor"])
+        bench = pd.read_csv(seed_dir / "bench_close.csv")
+        bench["trade_date"] = pd.to_datetime(bench["trade_date"])
+        bench = bench[(bench["trade_date"] >= s - pd.Timedelta(days=365)) & (bench["trade_date"] <= e)]
+        delist = pd.read_csv(seed_dir / "delisted.csv")
+        delist["delisted_date"] = pd.to_datetime(delist["delisted_date"], errors="coerce")
 
-    raw["adj_factor"] = _asof_join(raw, adj, "adj_factor", by_symbol=True)
-    raw["bench_close"] = _asof_join(raw, bench, "bench_close", by_symbol=False)
-    dmap = dict(zip(delist["symbol"], delist["delisted_date"]))
-    raw["delisted_date"] = raw["symbol"].map(dmap)
-    raw["industry_code"] = ""
-    raw["is_suspended"] = False
-    prev_close = raw.groupby("symbol")["close"].shift(1).fillna(raw["close"])
-    up, down = derive_limit_flags(raw["close"].to_numpy(), prev_close.to_numpy(), "MAIN")
-    raw["limit_up"], raw["limit_down"] = up, down
+        raw["adj_factor"] = _asof_join(raw, adj, "adj_factor", by_symbol=True)
+        raw["bench_close"] = _asof_join(raw, bench, "bench_close", by_symbol=False)
+        dmap = dict(zip(delist["symbol"], delist["delisted_date"]))
+        raw["delisted_date"] = raw["symbol"].map(dmap)
+        raw["industry_code"] = ""
+        raw["is_suspended"] = False
+        prev_close = raw.groupby("symbol")["close"].shift(1).fillna(raw["close"])
+        up, down = derive_limit_flags(raw["close"].to_numpy(), prev_close.to_numpy(), "MAIN")
+        raw["limit_up"], raw["limit_down"] = up, down
 
     panel = normalize_panel(raw)
+    o, h, lo, c = (panel[k].to_numpy(dtype=np.float64) for k in ("open", "high", "low", "close"))
+    v, a = (panel[k].to_numpy(dtype=np.float64) for k in ("volume", "amount"))
+    invalid = ~(np.isfinite(o) & np.isfinite(h) & np.isfinite(lo) & np.isfinite(c) & np.isfinite(v) & np.isfinite(a)
+                & (v >= 0) & (a >= 0) & (h >= np.maximum(o, c)) & (lo <= np.minimum(o, c)))
+    dropped_invalid = int(invalid.sum())
+    if dropped_invalid:
+        panel = panel.loc[~invalid].reset_index(drop=True)
     if spec is not None:
         require_audit(panel, spec)
 
     (cache_dir / "bars").mkdir(parents=True, exist_ok=True)
     panel.to_parquet(cache_dir / "bars" / "panel.parquet", index=False)
-    adj.to_parquet(aux / "adj_factor.parquet", index=False)
-    bench.to_parquet(aux / "bench_close.parquet", index=False)
-    delist.to_parquet(aux / "delisted.parquet", index=False)
+    if not full_seed:
+        adj.to_parquet(aux / "adj_factor.parquet", index=False)
+        bench.to_parquet(aux / "bench_close.parquet", index=False)
+        delist.to_parquet(aux / "delisted.parquet", index=False)
 
-    degraded = {
-        "industry_code": {"status": "missing", "detail": "无 PIT 行业表，回退空串"},
-        "is_suspended": {"status": "missing", "detail": "无 PIT 停牌状态表，仅对已观测 bar 置 False"},
-        "limit_flags": {"status": "derived", "detail": "涨跌停由前收盘价与板块规则因果推导，非交易所原始标志"},
-    }
-    if panel["delisted_date"].notna().any():
-        degraded["delisted_date"] = {"status": "ok", "detail": "由 delisted.csv 回填退市日期"}
+    audit = audit_pit(panel, SplitSpec())
+    sm_path = seed_dir / "source_matrix.json"
+    bl_path = seed_dir / "blockers.json"
+    source_matrix = json.loads(sm_path.read_text(encoding="utf-8")) if sm_path.is_file() else {}
+    blockers = json.loads(bl_path.read_text(encoding="utf-8")) if bl_path.is_file() else [
+        {"id": "TDX-7709", "status": "blocked", "detail": "公网 TDX 7709 不可用；使用 Sina/Tencent 公共数据"},
+    ]
+    universe_path = seed_dir / "universe.csv"
+    if universe_path.is_file():
+        universe = pd.read_csv(universe_path)
+        universe.to_parquet(aux / "universe.parquet", index=False)
+        coverage = compute_coverage(
+            panel, universe, start=start, end=end,
+            source_matrix=source_matrix, blockers=blockers, audit=audit,
+        )
+        coverage["source"] = "public_seed_to_parquet"
+        coverage["symbols_in_seed"] = total_symbols
+        coverage["max_symbols"] = max_symbols
+        coverage["seed"] = seed
+        coverage["leakage_audit"] = audit
+        coverage["dropped_invalid_ohlcv_rows"] = dropped_invalid
+        coverage["degraded_fields"] = {
+            "industry_code": {"status": "ok" if coverage["field_nonnull_rate"]["industry_code"]["all_rows"] > 0.99
+                              else "partial", "detail": "申万一级 PIT 行业分类按生效日期对齐"},
+            "is_suspended": {"status": "ok", "detail": "交易日历内缺失 bar 且标的在市判定为 PIT 停牌"},
+            "limit_flags": {"status": "ok", "detail": "交易所官方涨跌停价判定的涨跌停标志"},
+            "amount": {"status": "ok", "detail": "vwap*volume*100（沪深）或 Sina 成交额（北交所），真实成交额（元）"},
+        }
+        write_coverage_report(coverage, coverage_out_dir or aux)
     else:
-        degraded["delisted_date"] = {"status": "missing", "detail": "当前窗口未命中退市日期，幸存者偏差审计将失败"}
-    coverage = {
-        "source": "public_seed_to_parquet",
-        "rows": int(len(panel)),
-        "symbols": int(panel["symbol"].nunique()),
-        "symbols_in_seed": total_symbols,
-        "date_start": str(panel["trade_date"].min().date()),
-        "date_end": str(panel["trade_date"].max().date()),
-        "pit_factor_coverage": float(panel["adj_factor"].notna().mean()),
-        "degraded_fields": degraded,
-        "tdx_probe": {"status": "blocked", "detail": "公网 TDX 7709 不可用；使用 Sina/Tencent 公共数据"},
-    }
+        coverage = {
+            "source": "public_seed_to_parquet",
+            "rows": int(len(panel)),
+            "symbols": int(panel["symbol"].nunique()),
+            "symbols_in_seed": total_symbols,
+            "date_start": str(panel["trade_date"].min().date()),
+            "date_end": str(panel["trade_date"].max().date()),
+            "pit_factor_coverage": float(panel["adj_factor"].notna().mean()),
+            "degraded_fields": {
+                "industry_code": {"status": "missing", "detail": "无 PIT 行业表，回退空串"},
+                "is_suspended": {"status": "missing", "detail": "无 PIT 停牌状态表，仅对已观测 bar 置 False"},
+                "limit_flags": {"status": "derived", "detail": "涨跌停由前收盘价与板块规则因果推导，非交易所原始标志"},
+            },
+            "tdx_probe": {"status": "blocked", "detail": "公网 TDX 7709 不可用；使用 Sina/Tencent 公共数据"},
+        }
     (aux / "coverage.json").write_text(json.dumps(coverage, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return coverage
 

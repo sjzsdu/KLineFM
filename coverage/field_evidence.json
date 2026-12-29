@@ -1,0 +1,82 @@
+{
+  "amount": {
+    "symbol": "600000.SH",
+    "trade_date": "2021-11-15",
+    "panel_amount_yuan": 240602619.3408966,
+    "sina_amount_yuan": 240602624.0,
+    "abs_diff_yuan": 4.6591033935546875,
+    "rel_diff": 1.9364308319242135e-08,
+    "pass": true,
+    "note": "Qlib vwap*volume(手)*100 对照 Sina 真实成交额（元），非 close*volume 近似"
+  },
+  "is_suspended": {
+    "symbol": "000029.SZ",
+    "year": 2017,
+    "panel_rows": 244,
+    "suspended_rows": 244,
+    "zero_volume_rows": 244,
+    "tencent_sz000029_bars": 0,
+    "tencent_sz000001_bars": 244,
+    "pass": true,
+    "note": "PIT 停牌行保留在面板（volume/amount=0，OHLC 前值填充），对照腾讯日线无成交 bar"
+  },
+  "industry_code": {
+    "symbol": "000408.SZ",
+    "pit_intervals": [
+      {
+        "start_date": "2010-01-04",
+        "end_date": "2018-07-12",
+        "industry_code": "801200.SI"
+      },
+      {
+        "start_date": "2021-07-30",
+        "end_date": "2023-07-03",
+        "industry_code": "801030.SI"
+      },
+      {
+        "start_date": "2023-07-04",
+        "end_date": "2026-06-30",
+        "industry_code": "801050.SI"
+      },
+      {
+        "start_date": "2026-07-01",
+        "end_date": "2099-12-31",
+        "industry_code": "801030.SI"
+      }
+    ],
+    "samples": [
+      {
+        "trade_date": "2018-07-12",
+        "panel_industry": "801200.SI",
+        "pit_start_date": "2010-01-04",
+        "pit_rows_match": true
+      },
+      {
+        "trade_date": "2021-07-30",
+        "panel_industry": "801030.SI",
+        "pit_start_date": "2021-07-30",
+        "pit_rows_match": true
+      },
+      {
+        "trade_date": "2024-07-01",
+        "panel_industry": "801050.SI",
+        "pit_start_date": "2023-07-04",
+        "pit_rows_match": true
+      }
+    ],
+    "pass": true,
+    "note": "按申万一级行业生效日期区间 asof 对齐，变更日前后的 industry_code 不同"
+  },
+  "limit_flags": {
+    "symbol": "000001.SZ",
+    "trade_date": "2020-07-06",
+    "panel_close": 15.680000305175781,
+    "panel_limit_up": true,
+    "official_up_limit": 15.680000305175781,
+    "prev_close": 14.25,
+    "rule_10pct_price": 15.68,
+    "pass": true,
+    "note": "limit_up 取自交易所官方涨跌停价；与主板 10% 历史规则交叉核对"
+  },
+  "all_pass": true
+}
