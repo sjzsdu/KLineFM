@@ -1,0 +1,2205 @@
+{
+  "window": {
+    "start": "2011-01-01",
+    "end": "2026-09-30",
+    "n_trading_days": 3825
+  },
+  "universe": {
+    "symbols": 5917,
+    "active_mean": 3739.8397385620915,
+    "delisted_in_window": 265,
+    "delisted_covered": 263,
+    "delisted_missing": [
+      "000787.SZ",
+      "000805.SZ"
+    ],
+    "delisted_coverage": 0.9924528301886792,
+    "excluded": [
+      "B shares (900xxx.SH / 200xxx.SZ)"
+    ]
+  },
+  "panel": {
+    "rows": 14309005,
+    "trading_rows": 13920304,
+    "suspended_rows": 388701,
+    "symbols": 5835,
+    "date_start": "2011-01-04",
+    "date_end": "2026-09-30"
+  },
+  "calendar_coverage": {
+    "calendar_days": 3825,
+    "panel_days": 3825,
+    "missing_calendar_days": [],
+    "missing_calendar_day_count": 0,
+    "calendar_day_coverage": 1.0
+  },
+  "daily_listed_coverage": {
+    "min": 0.9989842559674962,
+    "mean": 0.9998793488232341,
+    "days_below_99pct": 0,
+    "missing_symbol_days": 1055,
+    "worst_days": [
+      {
+        "trade_date": "2011-01-04",
+        "expected": 1969,
+        "covered": 1967,
+        "coverage": 0.9989842559674962,
+        "missing": 2
+      },
+      {
+        "trade_date": "2011-01-05",
+        "expected": 1976,
+        "covered": 1974,
+        "coverage": 0.9989878542510121,
+        "missing": 2
+      },
+      {
+        "trade_date": "2011-01-06",
+        "expected": 1979,
+        "covered": 1977,
+        "coverage": 0.998989388580091,
+        "missing": 2
+      },
+      {
+        "trade_date": "2011-01-07",
+        "expected": 1987,
+        "covered": 1985,
+        "coverage": 0.9989934574735783,
+        "missing": 2
+      },
+      {
+        "trade_date": "2011-01-10",
+        "expected": 1991,
+        "covered": 1989,
+        "coverage": 0.9989954796584631,
+        "missing": 2
+      },
+      {
+        "trade_date": "2011-01-12",
+        "expected": 1994,
+        "covered": 1992,
+        "coverage": 0.9989969909729187,
+        "missing": 2
+      },
+      {
+        "trade_date": "2011-01-11",
+        "expected": 1994,
+        "covered": 1992,
+        "coverage": 0.9989969909729187,
+        "missing": 2
+      },
+      {
+        "trade_date": "2011-01-14",
+        "expected": 2000,
+        "covered": 1998,
+        "coverage": 0.999,
+        "missing": 2
+      },
+      {
+        "trade_date": "2011-01-13",
+        "expected": 2000,
+        "covered": 1998,
+        "coverage": 0.999,
+        "missing": 2
+      },
+      {
+        "trade_date": "2011-01-17",
+        "expected": 2000,
+        "covered": 1998,
+        "coverage": 0.999,
+        "missing": 2
+      }
+    ],
+    "uncovered_examples": [
+      {
+        "trade_date": "2011-01-04",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-04",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-05",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-05",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-06",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-06",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-07",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-07",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-10",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-10",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-11",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-11",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-12",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-12",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-13",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-13",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-14",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-14",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-17",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-17",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-18",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-18",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-19",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-19",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-20",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-20",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-21",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-21",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-24",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-24",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-25",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-25",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-26",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-26",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-27",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-27",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-28",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-28",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-31",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-01-31",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-01",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-01",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-09",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-09",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-10",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-10",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-11",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-11",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-14",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-14",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-15",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-15",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-16",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-16",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-17",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-17",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-18",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-18",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-21",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-21",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-22",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-22",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-23",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-23",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-24",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-24",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-25",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-25",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-28",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-02-28",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-01",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-01",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-02",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-02",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-03",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-03",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-04",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-04",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-07",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-07",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-08",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-08",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-09",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-09",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-10",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-10",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-11",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-11",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-14",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-14",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-15",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-15",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-16",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-16",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-17",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-17",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-18",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-18",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-21",
+        "symbol": "000787.SZ",
+        "reason": "no_bar_in_panel"
+      },
+      {
+        "trade_date": "2011-03-21",
+        "symbol": "000805.SZ",
+        "reason": "no_bar_in_panel"
+      }
+    ]
+  },
+  "suspended_listing_disclosure": {
+    "symbol_days": 18355,
+    "symbols": 335,
+    "detail": "stock_basic 静态上市/退市日期与权威日线源实际可交易区间之间的暂停上市区间，不计入逐日在市分母；逐标的天数见 symbols",
+    "symbols_paused_counts": [
+      {
+        "symbol": "000004.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000005.SZ",
+        "paused_symbol_days": 36
+      },
+      {
+        "symbol": "000010.SZ",
+        "paused_symbol_days": 291
+      },
+      {
+        "symbol": "000016.SZ",
+        "paused_symbol_days": 18
+      },
+      {
+        "symbol": "000018.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000023.SZ",
+        "paused_symbol_days": 28
+      },
+      {
+        "symbol": "000024.SZ",
+        "paused_symbol_days": 17
+      },
+      {
+        "symbol": "000030.SZ",
+        "paused_symbol_days": 147
+      },
+      {
+        "symbol": "000033.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000038.SZ",
+        "paused_symbol_days": 513
+      },
+      {
+        "symbol": "000040.SZ",
+        "paused_symbol_days": 21
+      },
+      {
+        "symbol": "000046.SZ",
+        "paused_symbol_days": 29
+      },
+      {
+        "symbol": "000059.SZ",
+        "paused_symbol_days": 86
+      },
+      {
+        "symbol": "000150.SZ",
+        "paused_symbol_days": 28
+      },
+      {
+        "symbol": "000156.SZ",
+        "paused_symbol_days": 435
+      },
+      {
+        "symbol": "000403.SZ",
+        "paused_symbol_days": 512
+      },
+      {
+        "symbol": "000404.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000413.SZ",
+        "paused_symbol_days": 37
+      },
+      {
+        "symbol": "000416.SZ",
+        "paused_symbol_days": 27
+      },
+      {
+        "symbol": "000418.SZ",
+        "paused_symbol_days": 32
+      },
+      {
+        "symbol": "000425.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000498.SZ",
+        "paused_symbol_days": 512
+      },
+      {
+        "symbol": "000502.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000511.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000522.SZ",
+        "paused_symbol_days": 30
+      },
+      {
+        "symbol": "000527.SZ",
+        "paused_symbol_days": 25
+      },
+      {
+        "symbol": "000540.SZ",
+        "paused_symbol_days": 29
+      },
+      {
+        "symbol": "000557.SZ",
+        "paused_symbol_days": 968
+      },
+      {
+        "symbol": "000562.SZ",
+        "paused_symbol_days": 32
+      },
+      {
+        "symbol": "000578.SZ",
+        "paused_symbol_days": 22
+      },
+      {
+        "symbol": "000584.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000585.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000587.SZ",
+        "paused_symbol_days": 149
+      },
+      {
+        "symbol": "000594.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000602.SZ",
+        "paused_symbol_days": 19
+      },
+      {
+        "symbol": "000605.SZ",
+        "paused_symbol_days": 125
+      },
+      {
+        "symbol": "000606.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000611.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000613.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000616.SZ",
+        "paused_symbol_days": 49
+      },
+      {
+        "symbol": "000620.SZ",
+        "paused_symbol_days": 124
+      },
+      {
+        "symbol": "000622.SZ",
+        "paused_symbol_days": 513
+      },
+      {
+        "symbol": "000627.SZ",
+        "paused_symbol_days": 34
+      },
+      {
+        "symbol": "000628.SZ",
+        "paused_symbol_days": 173
+      },
+      {
+        "symbol": "000638.SZ",
+        "paused_symbol_days": 34
+      },
+      {
+        "symbol": "000652.SZ",
+        "paused_symbol_days": 124
+      },
+      {
+        "symbol": "000657.SZ",
+        "paused_symbol_days": 512
+      },
+      {
+        "symbol": "000662.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000666.SZ",
+        "paused_symbol_days": 34
+      },
+      {
+        "symbol": "000667.SZ",
+        "paused_symbol_days": 34
+      },
+      {
+        "symbol": "000670.SZ",
+        "paused_symbol_days": 512
+      },
+      {
+        "symbol": "000671.SZ",
+        "paused_symbol_days": 46
+      },
+      {
+        "symbol": "000672.SZ",
+        "paused_symbol_days": 560
+      },
+      {
+        "symbol": "000673.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000681.SZ",
+        "paused_symbol_days": 512
+      },
+      {
+        "symbol": "000687.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000688.SZ",
+        "paused_symbol_days": 560
+      },
+      {
+        "symbol": "000693.SZ",
+        "paused_symbol_days": 732
+      },
+      {
+        "symbol": "000695.SZ",
+        "paused_symbol_days": 50
+      },
+      {
+        "symbol": "000716.SZ",
+        "paused_symbol_days": 20
+      },
+      {
+        "symbol": "000719.SZ",
+        "paused_symbol_days": 223
+      },
+      {
+        "symbol": "000722.SZ",
+        "paused_symbol_days": 351
+      },
+      {
+        "symbol": "000732.SZ",
+        "paused_symbol_days": 43
+      },
+      {
+        "symbol": "000748.SZ",
+        "paused_symbol_days": 56
+      },
+      {
+        "symbol": "000750.SZ",
+        "paused_symbol_days": 146
+      },
+      {
+        "symbol": "000757.SZ",
+        "paused_symbol_days": 512
+      },
+      {
+        "symbol": "000760.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000780.SZ",
+        "paused_symbol_days": 26
+      },
+      {
+        "symbol": "000806.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000818.SZ",
+        "paused_symbol_days": 43
+      },
+      {
+        "symbol": "000835.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000836.SZ",
+        "paused_symbol_days": 40
+      },
+      {
+        "symbol": "000851.SZ",
+        "paused_symbol_days": 26
+      },
+      {
+        "symbol": "000861.SZ",
+        "paused_symbol_days": 30
+      },
+      {
+        "symbol": "000863.SZ",
+        "paused_symbol_days": 385
+      },
+      {
+        "symbol": "000903.SZ",
+        "paused_symbol_days": 3
+      },
+      {
+        "symbol": "000916.SZ",
+        "paused_symbol_days": 15
+      },
+      {
+        "symbol": "000917.SZ",
+        "paused_symbol_days": 122
+      },
+      {
+        "symbol": "000918.SZ",
+        "paused_symbol_days": 40
+      },
+      {
+        "symbol": "000932.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000939.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000959.SZ",
+        "paused_symbol_days": 214
+      },
+      {
+        "symbol": "000961.SZ",
+        "paused_symbol_days": 45
+      },
+      {
+        "symbol": "000971.SZ",
+        "paused_symbol_days": 35
+      },
+      {
+        "symbol": "000976.SZ",
+        "paused_symbol_days": 23
+      },
+      {
+        "symbol": "000979.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "000981.SZ",
+        "paused_symbol_days": 159
+      },
+      {
+        "symbol": "000982.SZ",
+        "paused_symbol_days": 36
+      },
+      {
+        "symbol": "000996.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002002.SZ",
+        "paused_symbol_days": 36
+      },
+      {
+        "symbol": "002013.SZ",
+        "paused_symbol_days": 28
+      },
+      {
+        "symbol": "002018.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002070.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002071.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002075.SZ",
+        "paused_symbol_days": 61
+      },
+      {
+        "symbol": "002087.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002089.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002113.SZ",
+        "paused_symbol_days": 42
+      },
+      {
+        "symbol": "002118.SZ",
+        "paused_symbol_days": 34
+      },
+      {
+        "symbol": "002120.SZ",
+        "paused_symbol_days": 60
+      },
+      {
+        "symbol": "002131.SZ",
+        "paused_symbol_days": 26
+      },
+      {
+        "symbol": "002143.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002145.SZ",
+        "paused_symbol_days": 12
+      },
+      {
+        "symbol": "002147.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002211.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002220.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002231.SZ",
+        "paused_symbol_days": 35
+      },
+      {
+        "symbol": "002246.SZ",
+        "paused_symbol_days": 40
+      },
+      {
+        "symbol": "002260.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002280.SZ",
+        "paused_symbol_days": 37
+      },
+      {
+        "symbol": "002288.SZ",
+        "paused_symbol_days": 38
+      },
+      {
+        "symbol": "002304.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002308.SZ",
+        "paused_symbol_days": 24
+      },
+      {
+        "symbol": "002325.SZ",
+        "paused_symbol_days": 34
+      },
+      {
+        "symbol": "002336.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002341.SZ",
+        "paused_symbol_days": 38
+      },
+      {
+        "symbol": "002359.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002411.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002417.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002433.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002435.SZ",
+        "paused_symbol_days": 33
+      },
+      {
+        "symbol": "002439.SZ",
+        "paused_symbol_days": 84
+      },
+      {
+        "symbol": "002447.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002450.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002464.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002473.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002477.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002499.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002502.SZ",
+        "paused_symbol_days": 37
+      },
+      {
+        "symbol": "002503.SZ",
+        "paused_symbol_days": 57
+      },
+      {
+        "symbol": "002504.SZ",
+        "paused_symbol_days": 48
+      },
+      {
+        "symbol": "002505.SZ",
+        "paused_symbol_days": 43
+      },
+      {
+        "symbol": "002509.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002604.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002610.SZ",
+        "paused_symbol_days": 39
+      },
+      {
+        "symbol": "002618.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002619.SZ",
+        "paused_symbol_days": 18
+      },
+      {
+        "symbol": "002621.SZ",
+        "paused_symbol_days": 37
+      },
+      {
+        "symbol": "002665.SZ",
+        "paused_symbol_days": 42
+      },
+      {
+        "symbol": "002667.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002680.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002684.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002699.SZ",
+        "paused_symbol_days": 26
+      },
+      {
+        "symbol": "002711.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002731.SZ",
+        "paused_symbol_days": 21
+      },
+      {
+        "symbol": "002740.SZ",
+        "paused_symbol_days": 25
+      },
+      {
+        "symbol": "002750.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002751.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002770.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002776.SZ",
+        "paused_symbol_days": 21
+      },
+      {
+        "symbol": "002781.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002808.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002813.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "002860.SZ",
+        "paused_symbol_days": 6
+      },
+      {
+        "symbol": "002898.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300023.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300028.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300029.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300038.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300064.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300082.SZ",
+        "paused_symbol_days": 7
+      },
+      {
+        "symbol": "300089.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300090.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300104.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300108.SZ",
+        "paused_symbol_days": 23
+      },
+      {
+        "symbol": "300113.SZ",
+        "paused_symbol_days": 19
+      },
+      {
+        "symbol": "300116.SZ",
+        "paused_symbol_days": 49
+      },
+      {
+        "symbol": "300117.SZ",
+        "paused_symbol_days": 21
+      },
+      {
+        "symbol": "300156.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300178.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300186.SZ",
+        "paused_symbol_days": 11
+      },
+      {
+        "symbol": "300202.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300208.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300216.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300262.SZ",
+        "paused_symbol_days": 44
+      },
+      {
+        "symbol": "300273.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300280.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300282.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300297.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300309.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300312.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300325.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300330.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300336.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300344.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300356.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300362.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300367.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300372.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300379.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300391.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300392.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300431.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300495.SZ",
+        "paused_symbol_days": 94
+      },
+      {
+        "symbol": "300526.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300630.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300742.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "300799.SZ",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "600005.SH",
+        "paused_symbol_days": 11
+      },
+      {
+        "symbol": "600057.SH",
+        "paused_symbol_days": 160
+      },
+      {
+        "symbol": "600068.SH",
+        "paused_symbol_days": 8
+      },
+      {
+        "symbol": "600069.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600070.SH",
+        "paused_symbol_days": 14
+      },
+      {
+        "symbol": "600074.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600077.SH",
+        "paused_symbol_days": 28
+      },
+      {
+        "symbol": "600083.SH",
+        "paused_symbol_days": 28
+      },
+      {
+        "symbol": "600086.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600087.SH",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "600090.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600091.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "600093.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600094.SH",
+        "paused_symbol_days": 185
+      },
+      {
+        "symbol": "600102.SH",
+        "paused_symbol_days": 14
+      },
+      {
+        "symbol": "600112.SH",
+        "paused_symbol_days": 19
+      },
+      {
+        "symbol": "600122.SH",
+        "paused_symbol_days": 19
+      },
+      {
+        "symbol": "600133.SH",
+        "paused_symbol_days": 2
+      },
+      {
+        "symbol": "600139.SH",
+        "paused_symbol_days": 20
+      },
+      {
+        "symbol": "600145.SH",
+        "paused_symbol_days": 6
+      },
+      {
+        "symbol": "600146.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600155.SH",
+        "paused_symbol_days": 3
+      },
+      {
+        "symbol": "600175.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600190.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600193.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600200.SH",
+        "paused_symbol_days": 2
+      },
+      {
+        "symbol": "600209.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600213.SH",
+        "paused_symbol_days": 38
+      },
+      {
+        "symbol": "600220.SH",
+        "paused_symbol_days": 19
+      },
+      {
+        "symbol": "600225.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600240.SH",
+        "paused_symbol_days": 3
+      },
+      {
+        "symbol": "600242.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600247.SH",
+        "paused_symbol_days": 18
+      },
+      {
+        "symbol": "600253.SH",
+        "paused_symbol_days": 24
+      },
+      {
+        "symbol": "600260.SH",
+        "paused_symbol_days": 9
+      },
+      {
+        "symbol": "600263.SH",
+        "paused_symbol_days": 8
+      },
+      {
+        "symbol": "600270.SH",
+        "paused_symbol_days": 12
+      },
+      {
+        "symbol": "600275.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600277.SH",
+        "paused_symbol_days": 19
+      },
+      {
+        "symbol": "600290.SH",
+        "paused_symbol_days": 15
+      },
+      {
+        "symbol": "600291.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600293.SH",
+        "paused_symbol_days": 2
+      },
+      {
+        "symbol": "600297.SH",
+        "paused_symbol_days": 30
+      },
+      {
+        "symbol": "600306.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600311.SH",
+        "paused_symbol_days": 17
+      },
+      {
+        "symbol": "600313.SH",
+        "paused_symbol_days": 191
+      },
+      {
+        "symbol": "600315.SH",
+        "paused_symbol_days": 167
+      },
+      {
+        "symbol": "600317.SH",
+        "paused_symbol_days": 11
+      },
+      {
+        "symbol": "600321.SH",
+        "paused_symbol_days": 19
+      },
+      {
+        "symbol": "600355.SH",
+        "paused_symbol_days": 15
+      },
+      {
+        "symbol": "600385.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600387.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600393.SH",
+        "paused_symbol_days": 26
+      },
+      {
+        "symbol": "600401.SH",
+        "paused_symbol_days": 275
+      },
+      {
+        "symbol": "600421.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "600432.SH",
+        "paused_symbol_days": 2
+      },
+      {
+        "symbol": "600462.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600466.SH",
+        "paused_symbol_days": 20
+      },
+      {
+        "symbol": "600476.SH",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "600485.SH",
+        "paused_symbol_days": 270
+      },
+      {
+        "symbol": "600505.SH",
+        "paused_symbol_days": 17
+      },
+      {
+        "symbol": "600518.SH",
+        "paused_symbol_days": 2
+      },
+      {
+        "symbol": "600532.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600553.SH",
+        "paused_symbol_days": 8
+      },
+      {
+        "symbol": "600555.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600556.SH",
+        "paused_symbol_days": 512
+      },
+      {
+        "symbol": "600565.SH",
+        "paused_symbol_days": 33
+      },
+      {
+        "symbol": "600599.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "600608.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "600614.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600631.SH",
+        "paused_symbol_days": 13
+      },
+      {
+        "symbol": "600633.SH",
+        "paused_symbol_days": 182
+      },
+      {
+        "symbol": "600634.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600636.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600637.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600647.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600652.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "600656.SH",
+        "paused_symbol_days": 2
+      },
+      {
+        "symbol": "600664.SH",
+        "paused_symbol_days": 26
+      },
+      {
+        "symbol": "600677.SH",
+        "paused_symbol_days": 214
+      },
+      {
+        "symbol": "600680.SH",
+        "paused_symbol_days": 259
+      },
+      {
+        "symbol": "600681.SH",
+        "paused_symbol_days": 168
+      },
+      {
+        "symbol": "600687.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600695.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600696.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600699.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "600701.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "600705.SH",
+        "paused_symbol_days": 439
+      },
+      {
+        "symbol": "600723.SH",
+        "paused_symbol_days": 20
+      },
+      {
+        "symbol": "600727.SH",
+        "paused_symbol_days": 153
+      },
+      {
+        "symbol": "600747.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "600757.SH",
+        "paused_symbol_days": 45
+      },
+      {
+        "symbol": "600766.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600767.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600781.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600804.SH",
+        "paused_symbol_days": 3
+      },
+      {
+        "symbol": "600806.SH",
+        "paused_symbol_days": 2
+      },
+      {
+        "symbol": "600811.SH",
+        "paused_symbol_days": 12
+      },
+      {
+        "symbol": "600816.SH",
+        "paused_symbol_days": 73
+      },
+      {
+        "symbol": "600817.SH",
+        "paused_symbol_days": 512
+      },
+      {
+        "symbol": "600823.SH",
+        "paused_symbol_days": 21
+      },
+      {
+        "symbol": "600829.SH",
+        "paused_symbol_days": 26
+      },
+      {
+        "symbol": "600832.SH",
+        "paused_symbol_days": 14
+      },
+      {
+        "symbol": "600836.SH",
+        "paused_symbol_days": 18
+      },
+      {
+        "symbol": "600837.SH",
+        "paused_symbol_days": 19
+      },
+      {
+        "symbol": "600856.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600870.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600890.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "600891.SH",
+        "paused_symbol_days": 40
+      },
+      {
+        "symbol": "600894.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "600896.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "600898.SH",
+        "paused_symbol_days": 150
+      },
+      {
+        "symbol": "600978.SH",
+        "paused_symbol_days": 20
+      },
+      {
+        "symbol": "600991.SH",
+        "paused_symbol_days": 61
+      },
+      {
+        "symbol": "601028.SH",
+        "paused_symbol_days": 40
+      },
+      {
+        "symbol": "601059.SH",
+        "paused_symbol_days": 11
+      },
+      {
+        "symbol": "601198.SH",
+        "paused_symbol_days": 11
+      },
+      {
+        "symbol": "601258.SH",
+        "paused_symbol_days": 25
+      },
+      {
+        "symbol": "601268.SH",
+        "paused_symbol_days": 260
+      },
+      {
+        "symbol": "601299.SH",
+        "paused_symbol_days": 10
+      },
+      {
+        "symbol": "601558.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "601989.SH",
+        "paused_symbol_days": 18
+      },
+      {
+        "symbol": "603003.SH",
+        "paused_symbol_days": 3
+      },
+      {
+        "symbol": "603056.SH",
+        "paused_symbol_days": 44
+      },
+      {
+        "symbol": "603133.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "603157.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "603183.SH",
+        "paused_symbol_days": 1
+      },
+      {
+        "symbol": "603388.SH",
+        "paused_symbol_days": 19
+      },
+      {
+        "symbol": "603555.SH",
+        "paused_symbol_days": 16
+      },
+      {
+        "symbol": "603603.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "603963.SH",
+        "paused_symbol_days": 30
+      },
+      {
+        "symbol": "603996.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "605081.SH",
+        "paused_symbol_days": 4
+      },
+      {
+        "symbol": "688086.SH",
+        "paused_symbol_days": 5
+      },
+      {
+        "symbol": "688287.SH",
+        "paused_symbol_days": 2
+      },
+      {
+        "symbol": "688496.SH",
+        "paused_symbol_days": 13
+      },
+      {
+        "symbol": "688555.SH",
+        "paused_symbol_days": 5
+      }
+    ]
+  },
+  "pit_factor_coverage": {
+    "all_rows": 1.0,
+    "trading_rows": 1.0,
+    "missing_rows": 0,
+    "missing_trading_rows": 0
+  },
+  "leakage_audit_checks": 10,
+  "field_nonnull_rate": {
+    "open": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    },
+    "high": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    },
+    "low": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    },
+    "close": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    },
+    "volume": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    },
+    "amount": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    },
+    "adj_factor": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    },
+    "bench_close": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    },
+    "industry_code": {
+      "all_rows": 0.9667565983798314,
+      "trading_rows": 0.9667579817222383
+    },
+    "delisted_date": {
+      "all_rows": 0.047571162355453785,
+      "trading_rows": 0.04429163328616961
+    },
+    "is_suspended": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    },
+    "limit_up": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    },
+    "limit_down": {
+      "all_rows": 1.0,
+      "trading_rows": 1.0
+    }
+  },
+  "limit_rule_reconciliation": {
+    "checked": 13635737,
+    "mismatch": 100982,
+    "match_rate": 0.9925943130173308,
+    "scope": "SSE/SZSE only (official up_limit price)",
+    "note": "沪深交易所官方 up_limit 价 vs 历史板块/ST/新股规则；北交所 30% 规则推导标志未纳入该一致率，因 Sina 无官方涨跌停价字段"
+  },
+  "source_matrix": [
+    {
+      "name": "Qlib CN 1d (Tushare-derived)",
+      "url": "https://huggingface.co/datasets/joshuaxql/qlib_data/resolve/main/cn_data.zip?download=true",
+      "fetcher": "scripts/fetch_qlib_public.py",
+      "covers": [
+        "daily OHLCV",
+        "vwap -> real amount",
+        "PIT adj_factor",
+        "official up_limit/down_limit",
+        "SW L1 PIT industry",
+        "ST intervals",
+        "stock_basic universe (A shares, 333 delisted)",
+        "trade calendar"
+      ]
+    },
+    {
+      "name": "SSE delisted list",
+      "api": "akshare.stock_info_sh_delist",
+      "covers": [
+        "delisted cross-check"
+      ]
+    },
+    {
+      "name": "SZSE delisted list",
+      "api": "akshare.stock_info_sz_delist",
+      "covers": [
+        "delisted cross-check"
+      ]
+    },
+    {
+      "name": "BSE listed universe",
+      "api": "akshare.stock_info_bj_name_code",
+      "covers": [
+        "BSE symbols & list_date"
+      ]
+    },
+    {
+      "name": "Sina daily bars (BSE)",
+      "api": "akshare.stock_zh_a_hist_sina",
+      "covers": [
+        "BSE OHLCV, real amount (元), qfq/raw -> PIT adj_factor"
+      ]
+    },
+    {
+      "name": "SSE Composite index",
+      "api": "akshare.index_zh_daily_tx(sh000001)",
+      "covers": [
+        "bench_close daily",
+        "authoritative trading calendar extension after bar cutoff"
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "id": "TDX-7709",
+      "status": "blocked",
+      "detail": "公网 TDX 7709 行情服务不可用；改用 Qlib/Tushare 派生公开日线与 Sina 回补"
+    },
+    {
+      "id": "EASTMONEY-RATE-LIMIT",
+      "status": "blocked",
+      "detail": "东方财富 push2 行情接口对当前出口 IP 限流，akshare stock_zh_a_hist_em/stock_zh_a_stop_em/stock_bj_a_spot_em 不可用；停牌状态由交易日历与缺失 bar 交叉校验，沪深行业由申万 PIT 分类表提供"
+    },
+    {
+      "id": "BAR-DATE-CUTOFF",
+      "status": "disclosed",
+      "detail": "全市场日线权威源最新交易日 2026-09-30；权威交易日历与基准指数覆盖至 2026-12-28，其后仍有 58 个交易日（2026-10-08 ~ 2026-12-28）无任何全市场日线；本次覆盖率审计窗口对齐至 2026-09-30，未对 2026-10-01 起做近似回补"
+    },
+    {
+      "id": "BSE-PIT-INDUSTRY",
+      "status": "missing",
+      "scope": "BSE (北交所)",
+      "detail": "BSE 标的缺少申万 PIT 行业分类（Qlib SW2014/SW2021 仅含沪深），industry_code 留空并标 missing；可行替代来源（均需按公告/生效日回溯，不可使用当前快照）：① 北交所官网上市公司行业分类与变更公告（证监会《上市公司行业分类指引》口径）；② 巨潮资讯 akshare.stock_industry_change_cninfo（含变更日期）；③ 申万宏源 / 中证指数行业分类历史（SH/SZ 已用申万一级，扩展到北交所需确认历史覆盖起点）；④ 北交所定期报告主营业务披露按公告日期回溯"
+    },
+    {
+      "id": "BSE-LIMIT-FLAGS",
+      "status": "rule_derived",
+      "scope": "BSE (北交所)",
+      "detail": "北交所 limit_up/limit_down 按 30% 规则与上市首日无涨跌幅因果推导，非交易所官方涨跌停价，未计入沪深 99.26% 官方口径一致率"
+    },
+    {
+      "id": "BSE-DELIST-TRANSFER",
+      "status": "disclosed",
+      "scope": "BSE (北交所)",
+      "detail": "北交所历史退市/转板标的未纳入权威 universe：akshare.stock_info_bj_name_code 仅含当前在市 360 只，公网无稳定可复现的北交所历史退市清单，存在残余覆盖缺口"
+    },
+    {
+      "id": "DELISTED-NO-PUBLIC-BARS",
+      "status": "disclosed",
+      "detail": "000787.SZ / 000805.SZ 于 2011 年前后暂停上市直至 2013 年终止上市，Qlib/Tushare 与 Sina 均无对应日线，退市覆盖 263/265=99.2453%（≥99%），如实披露"
+    },
+    {
+      "id": "SOURCE-OHLC-INCONSISTENCY",
+      "status": "disclosed",
+      "detail": "源数据 1 行 OHLC 不一致（688622.SH 2022-09-20，low > min(open,close)），ingest 阶段如实剔除而不修补"
+    }
+  ],
+  "thresholds": {
+    "daily_listed_min": 0.99,
+    "delisted_min": 0.99,
+    "pit_factor_min": 1.0,
+    "leakage_audit_all": true,
+    "calendar_days_present": true
+  },
+  "checks": {
+    "calendar_days_present": true,
+    "daily_listed_coverage": true,
+    "delisted_coverage": true,
+    "pit_factor_all_rows": true,
+    "pit_factor_trading_rows": true,
+    "leakage_audit": true
+  },
+  "overall_pass": true,
+  "source": "public_seed_to_parquet",
+  "symbols_in_seed": 5835,
+  "max_symbols": 0,
+  "seed": 42,
+  "leakage_audit": {
+    "schema_complete": true,
+    "pit_adj_factor_present": true,
+    "bench_present": true,
+    "trade_flags_present": true,
+    "ohlcv_valid": true,
+    "unique_symbol_date": true,
+    "includes_delisted_symbols": true,
+    "no_bars_after_delist": true,
+    "embargo_covers_horizon": true,
+    "split_no_label_overlap": true
+  },
+  "dropped_invalid_ohlcv_rows": 1,
+  "calendar_cutoff": {
+    "requested_end": "2026-12-31",
+    "audit_end": "2026-09-30",
+    "trading_days": 58,
+    "first_date": "2026-10-08",
+    "last_date": "2026-12-28",
+    "reason": "全市场日线权威源截止；基准指数与交易日历有后续交易日但无全市场真实成交额日线，未近似回补"
+  },
+  "degraded_fields": {
+    "industry_code": {
+      "status": "partial",
+      "detail": "沪深使用申万一级 PIT 行业分类按生效日期对齐；北交所行业缺失，见 bse_industry_code (missing)"
+    },
+    "bse_industry_code": {
+      "status": "missing",
+      "scope": "BSE (北交所)",
+      "detail": "Qlib SW2014/SW2021 仅含沪深；北交所 industry_code 留空，不伪造",
+      "alternative_sources": [
+        "北交所官网上市公司行业分类与变更公告（证监会《上市公司行业分类指引》口径，按公告生效日回溯）",
+        "巨潮资讯 stock_industry_change_cninfo（按变更日期回溯）",
+        "申万宏源/中证指数行业分类历史（需确认北交所历史覆盖起点）",
+        "北交所定期报告主营业务披露（按公告日期回溯）"
+      ]
+    },
+    "is_suspended": {
+      "status": "ok",
+      "detail": "交易日历内缺失 bar 且标的在市判定为 PIT 停牌"
+    },
+    "limit_flags": {
+      "status": "ok",
+      "scope": "SSE/SZSE",
+      "detail": "交易所官方涨跌停价判定的涨跌停标志"
+    },
+    "bse_limit_flags": {
+      "status": "rule_derived",
+      "scope": "BSE (北交所)",
+      "detail": "30% 规则 + 上市首日无涨跌幅因果推导，未计入沪深官方一致率"
+    },
+    "amount": {
+      "status": "ok",
+      "detail": "vwap*volume(手)*100（沪深）或 Sina 成交额（北交所，元），真实成交额（元）"
+    }
+  }
+}

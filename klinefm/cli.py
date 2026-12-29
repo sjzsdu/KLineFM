@@ -63,7 +63,7 @@ def _cmd_ingest(args: argparse.Namespace) -> None:
             raise SystemExit("--source seed 需要 --seed-dir")
         coverage = ingest_public_seed(
             Path(args.seed_dir), Path(args.cache_dir), start=args.start, end=args.end,
-            max_symbols=args.max_symbols, seed=args.seed,
+            max_symbols=args.max_symbols, seed=args.seed, coverage_out_dir=args.coverage_out_dir,
         )
     else:
         all_syms = None
@@ -410,8 +410,10 @@ def _cmd_walk_forward(args: argparse.Namespace) -> None:
             "panel_symbols": first["data"]["symbols"], "panel_rows": first["data"]["rows"],
             "date_start": first["data"]["date_start"], "date_end": first["data"]["date_end"],
             "fingerprint": first["data"]["fingerprint"],
-            "pre_audit": "10/10 通过（逐窗口全量面板）" if all(all(r["meta"]["audit_before"].values()) for r in reports) else "存在失败项",
-            "audits_ok": "10/10 通过（逐窗口建模子集）" if all(all(r["meta"]["audit_after"].values()) for r in reports) else "存在失败项",
+            "pre_audit": f"{len(reports[0]['meta']['audit_before'])}/{len(reports[0]['meta']['audit_before'])} 通过（逐窗口全量面板）"
+                         if all(all(r["meta"]["audit_before"].values()) for r in reports) else "存在失败项",
+            "audits_ok": f"{len(reports[0]['meta']['audit_after'])}/{len(reports[0]['meta']['audit_after'])} 通过（逐窗口建模子集）"
+                         if all(all(r["meta"]["audit_after"].values()) for r in reports) else "存在失败项",
             "subsample_rule": first["subsample"].get("method", "全量无抽样"),
             "train_counts": f"每窗口确定性选取 {first['training']['symbols']} 只 / {first['training']['rows']} 行（seed={cfg.seed}）",
             "embargo_days": wf.windows[0].embargo_days,
@@ -546,6 +548,8 @@ def main(argv: list[str] | None = None) -> int:
     pi.add_argument("--max-symbols", type=int, default=0)
     pi.add_argument("--seed", type=int, default=42)
     pi.add_argument("--sleep", type=float, default=0.05)
+    pi.add_argument("--coverage-out-dir", type=Path, default=Path("coverage"),
+                    help="coverage.json / coverage_report.md / blockers.json 输出目录")
     pi.set_defaults(func=_cmd_ingest)
 
     pt = sub.add_parser("train", help="训练 v0 PatchTST 并生成报告/checkpoint")

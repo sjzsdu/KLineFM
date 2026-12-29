@@ -62,6 +62,11 @@ def audit_pit(frame: pd.DataFrame, spec: SplitSpec) -> dict[str, bool]:
             if parts[a].size and parts[b].size
         )
 
+    no_bars_after_delist = False
+    if unique_key and "delisted_date" in cols:
+        dd = pd.to_datetime(frame["delisted_date"], errors="coerce")
+        no_bars_after_delist = bool((dd.isna() | (frame["trade_date"] <= dd)).all())
+
     return {
         "schema_complete": schema_ok,
         "pit_adj_factor_present": pit_ok,
@@ -70,6 +75,7 @@ def audit_pit(frame: pd.DataFrame, spec: SplitSpec) -> dict[str, bool]:
         "ohlcv_valid": ohlcv_ok,
         "unique_symbol_date": unique_key,
         "includes_delisted_symbols": includes_delisted,
+        "no_bars_after_delist": no_bars_after_delist,
         "embargo_covers_horizon": spec.embargo_days >= max(spec.horizons),
         "split_no_label_overlap": no_overlap,
     }
