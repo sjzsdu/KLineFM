@@ -108,6 +108,29 @@ def _rule_limit_pct(board: str, st: bool, date: pd.Timestamp, ipo_day: int) -> f
     return None if ipo_day == 0 else (0.05 if st else 0.10)
 
 
+def _rule_limit_pct_vectorized(
+    board: str, st: np.ndarray, dates: np.ndarray, ipo_day: np.ndarray
+) -> np.ndarray:
+    """Vectorized twin of _rule_limit_pct (NaN = no limit during IPO window)."""
+    if board == "北交所":
+        return np.where(ipo_day == 0, np.nan, 0.30)
+    if board == "科创板":
+        pct = np.where(st, 0.05, 0.20)
+        pct = np.where(ipo_day < 5, np.nan, pct)
+        return pct
+    if board == "创业板":
+        after = dates >= np.datetime64("2020-08-24")
+        pct = np.where(after, np.where(st, 0.05, 0.20), np.where(st, 0.05, 0.10))
+        no_limit = np.where(after, ipo_day < 5, ipo_day == 0)
+        return np.where(no_limit, np.nan, pct)
+    pct = np.where(st, 0.05, 0.10)
+    no_limit = ipo_day == 0
+    if board != "北交所":
+        after = dates >= np.datetime64("2023-04-10")
+        no_limit = np.where(after, ipo_day < 5, no_limit)
+    return np.where(no_limit, np.nan, pct)
+
+
 def _build_shsz_symbol(
     sym: str, qlib: Path, cal: pd.DatetimeIndex, bench: pd.Series,
     industry_by_sym: dict[str, list[tuple]], st_by_sym: dict[str, list[tuple]],
@@ -173,17 +196,12 @@ def _build_shsz_symbol(
     st_flag = _interval_flags(st_by_sym, dates, sym)
     prev_close = np.r_[np.nan, df["close"].to_numpy()[:-1]]
     ipo_idx = int(np.searchsorted(cal, list_date))
-    rule_mismatch = 0
-    rule_checked = 0
-    for i, d in enumerate(dates):
-        ipo_day = int(np.searchsorted(cal, d)) - ipo_idx
-        pct = _rule_limit_pct(board, bool(st_flag[i]), d, ipo_day)
-        if pct is None or not np.isfinite(up[i]) or not np.isfinite(prev_close[i]):
-            continue
-        expected = round(prev_close[i] * (1 + pct), 2)
-        rule_checked += 1
-        if abs(expected - up[i]) > 0.011:
-            rule_mismatch += 1
+    cal_pos = np.searchsorted(cal.to_numpy(dtype="datetime64[ns]"), dates.to_numpy(dtype="datetime64[ns]"))
+    pct = _rule_limit_pct_vectorized(board, st_flag, dates.to_numpy(dtype="datetime64[ns]"), cal_pos - ipo_idx)
+    checkable = np.isfinite(pct) & np.isfinite(up) & np.isfinite(prev_close)
+    expected = np.round(prev_close[checkable] * (1.0 + pct[checkable]), 2)
+    rule_checked = int(checkable.sum())
+    rule_mismatch = int((np.abs(expected - up[checkable]) > 0.011).sum())
     stats = {
         "symbol": sym, "rows": len(df), "trading_rows": int(valid.sum()),
         "suspended_rows": int(suspended.sum()),
@@ -228,9 +246,7 @@ def _fetch_bse_bars(sym: str, start: str, end: str, cache: Path) -> pd.DataFrame
                 break
         except Exception:
             time.sleep(1.5 * (attempt + 1))
-    if raw is None or raw.empty:
-        return None
-    if raw is None or raw.empty:
+    if raw is None or raw.empty or qfq is None or qfq.empty:
         return None
     raw["date"] = pd.to_datetime(raw["date"]).dt.strftime("%Y-%m-%d")
     qfq["date"] = pd.to_datetime(qfq["date"]).dt.strftime("%Y-%m-%d")

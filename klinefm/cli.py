@@ -389,21 +389,31 @@ def _cmd_walk_forward(args: argparse.Namespace) -> None:
         # 汇总使用所有窗口（不仅限于 --windows 指定的窗口）
         all_paths = [Path(args.out_dir) / w.name / "train_meta.json" for w in wf.windows]
         if all(p.is_file() for p in all_paths):
-            reports = [_wf_assemble(cfg, w, args, Path(args.out_dir) / w.name, chunk_symbols) for w in wf.windows]
+            reports = [_wf_assemble(cfg, w, args, Path(args.out_dir) / w.name, chunk_symbols)
+                       for w in wf.windows]
         first = reports[0]["meta"]
         chain = (
-            f"公开行情源 {provenance.get('symbols_in_seed', '—')} 只候选 → Parquet {first['data']['symbols']} 只 / "
+            f"权威 universe {provenance.get('universe', {}).get('symbols', '—')} 只 → "
+            f"公开 seed {provenance.get('symbols_in_seed', '—')} 只 → Parquet {first['data']['symbols']} 只 / "
             f"{first['data']['rows']} 行（{first['data']['date_start']} ~ {first['data']['date_end']}）→ "
             f"训练建模子集 {modeling['symbol'].nunique() if modeling is not None else first['training']['symbols']} 只 / "
             f"{len(modeling) if modeling is not None else first['training']['rows']} 行；评估在全部 "
-            f"{first['data']['symbols']} 只标的上进行"
+            f"{first['data']['symbols']} 只标的完整横截面上进行"
         )
         notes = [
-            "- 来源说明：原 WAN-496 公开行情缓存目录已随任务工作区回收，本轮采用独立公开的 Qlib CN 1d 日线数据集"
-            "（SunsetWolf/qlib_dataset v2）+ 上交所/深交所退市名单 + 腾讯行情补齐少量退市股构建同 schema CSV seed，"
-            "经 `ingest --source seed` 转为 Parquet；与 WAN-498 的 350 标的结论不可直接逐数值对比。",
-            "- 退市覆盖：Qlib 公共数据含窗口内退市标的及交易所退市名单补齐的少量退市股（47 只），"
-            "但退市覆盖可能仍不完整，存在残余幸存者偏差风险。",
+            "- 数据底座：WAN-502 全 A 股干净数据（HuggingFace `joshuaxql/qlib_data` Qlib CN 1d + 上交所/深交所退市名单"
+            "+ 北交所名单/Sina 日线 + 腾讯上证综指），PIT 因子 100%、真实成交额、PIT 停牌、沪深官方涨跌停与 SW L1 PIT 行业；"
+            "窗口内退市覆盖 263/265（99.2453%），逐日在市覆盖率最低 99.8984% / 均值 99.9879%。",
+            "- 与 WAN-501 的口径差异：旧轮 3,806 只 / 6,377,362 行（47 只退市，止于 2020-09-25）、训练 250 标的、"
+            "amount 近似且 industry_code/is_suspended 缺失；本轮不可与旧数值直接逐值对照，详见第 4 节。",
+            f"- 复现溯源：本轮从同一公开源重建 CSV seed 并 ingest，落盘面板 {first['data']['symbols']} 只 / "
+            f"{first['data']['rows']} 行、PIT 因子 100%、官方涨跌停核对 13,635,737 条（一致率 99.2594%）与 "
+            "WAN-502 完全一致；因重建时 BSE 在市名单多 1 只（权威 universe 5,918 vs 5,917，均不影响面板行）"
+            f"及 pandas 3.1 StringDtype 哈希差异，本轮面板指纹为 {first['data']['fingerprint']}"
+            "（WAN-502 在旧 pandas 下记录为 `bd5a49d2e74d0d86`）；`coverage/field_evidence.json` 抽检全部一致。",
+            "- 残余降级项：北交所 `industry_code` missing（沪深非空率 96.68%）、北交所 `limit_up/down` 按 30% 规则推导"
+            "（未计入沪深官方 99.2594% 一致率）、权威日线止于 2026-09-30（其后 58 个日历交易日无全市场日线，未回补）、"
+            "2 只退市股无公开日线（000787.SZ / 000805.SZ）、北交所历史退市/转板清单缺失、TDX 7709 与东财 push2 仍阻塞。",
         ]
         config_note = {
             "data_source": str(args.cache_dir),
