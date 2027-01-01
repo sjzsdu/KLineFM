@@ -109,9 +109,13 @@ def _labels_at(
     fvol = np.full((n, nh), np.nan, dtype=np.float32)
     c_t, b_t = adj_close[t], bench[t]
     log_ret = np.diff(np.log(np.maximum(adj_close, 1e-9)))
-    vol_scale = np.array(
-        [max(float(np.std(log_ret[max(0, i - 20) : i])), 1e-4) for i in t], dtype=np.float64
-    )
+    csum = np.r_[0.0, np.cumsum(log_ret)]
+    csum2 = np.r_[0.0, np.cumsum(log_ret * log_ret)]
+    start = np.maximum(0, t - 20)
+    count = np.maximum(t - start, 1)
+    mean = (csum[t] - csum[start]) / count
+    var = np.maximum((csum2[t] - csum2[start]) / count - mean * mean, 0.0)
+    vol_scale = np.maximum(np.sqrt(var), 1e-4)
     for j, h in enumerate(horizons):
         idx = t[:, None] + np.arange(1, h + 1)[None, :]
         fut_c = adj_close[idx]
@@ -137,7 +141,7 @@ def build_samples(frame: pd.DataFrame, spec: SplitSpec, split: str) -> Samples:
     """构造一个时间切分的样本集；仅返回特征窗口和 (t, t+H] 标签。"""
     if split not in ("train", "val", "test"):
         raise ValueError(f"未知 split={split}")
-    allowed = set(split_calendar(frame["trade_date"], spec)[split])
+    allowed = np.asarray(split_calendar(frame["trade_date"], spec)[split], dtype="datetime64[ns]")
     max_h = max(spec.horizons)
     L = spec.window_len
     Xs, exs, raws, dds, fvs, dates, syms, opens = [], [], [], [], [], [], [], []
@@ -148,7 +152,10 @@ def build_samples(frame: pd.DataFrame, spec: SplitSpec, split: str) -> Samples:
             continue
         X, adj_close, t_idx = _encode_symbol(group, L)
         dates_arr = group["trade_date"].to_numpy()[t_idx]
-        keep = np.array([d in allowed for d in dates_arr], dtype=bool)
+        pos = np.searchsorted(allowed, dates_arr)
+        in_range = pos < len(allowed)
+        keep = np.zeros(len(dates_arr), dtype=bool)
+        keep[in_range] = allowed[pos[in_range]] == dates_arr[in_range]
         keep &= t_idx >= max(L - 1, spec.min_history - 1)
         keep &= t_idx + max_h < len(group)
         if not keep.any():

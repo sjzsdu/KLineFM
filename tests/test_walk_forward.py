@@ -53,8 +53,10 @@ def _write_seed(tmp_path, panel) -> tuple:
 
 def test_default_walk_forward_windows_valid():
     wf = load_walk_forward_config("configs/walk_forward.yaml")
-    assert len(wf.windows) == 3
+    assert len(wf.windows) >= 4
+    assert wf.train_max_symbols > 250
     assert wf.windows[0].embargo_days >= max(wf.base.data.horizons)
+    assert any(w.test_end > "2021-01-01" for w in wf.windows)
     for w in wf.windows:
         assert w.train_end < w.val_end < w.test_end
         spec = w.to_split_spec(wf.base)
@@ -89,6 +91,7 @@ def test_walk_forward_cli_all_stages_and_eval_consistency(tmp_path, panel_factor
     summary = (out / "walk_forward_summary.md").read_text(encoding="utf-8")
     assert "5 日 RankIC 是否稳定高于最强信号基线" in summary
     assert "扣费后是否稳定跑赢 buy_and_hold" in summary
+    assert "与 WAN-501（P1.5）旧结果的分节对比" in summary
     for name in ("w1", "w2"):
         d = out / name
         assert (d / "report.md").is_file() and (d / "report.json").is_file()

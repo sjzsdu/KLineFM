@@ -1,4 +1,4 @@
-# KLineFM P1.5: 全市场扩样 + 多窗口 walk-forward 复核（v0 单股 PatchTST，不含横截面注意力/自监督/视觉分支）
+# KLineFM P1.6: 全 A 股干净数据底座上的 4 窗口 walk-forward 复核（v0 单股 PatchTST，不含横截面注意力/自监督/视觉分支）
 seed: 42
 
 data:
@@ -40,21 +40,26 @@ eval:
   baselines: [buy_and_hold, momentum_20d, reversal_5d, moving_average_cross]
 
 walk_forward:
-  train_max_symbols: 250
+  train_max_symbols: 500
   eval_chunk_symbols: 50
   windows:
-    - name: w1_2011_2018
+    - name: w1_2016_2018
       train_end: '2015-01-01'
       val_end: '2016-01-01'
       test_end: '2018-01-01'
       embargo_days: 21
-    - name: w2_2013_2020
+    - name: w2_2018_2020
       train_end: '2017-01-01'
       val_end: '2018-01-01'
       test_end: '2020-01-01'
       embargo_days: 21
-    - name: w3_2015_2020
-      train_end: '2018-01-01'
-      val_end: '2019-01-01'
-      test_end: '2020-09-26'
+    - name: w3_2020_2022
+      train_end: '2019-01-01'
+      val_end: '2020-01-01'
+      test_end: '2022-01-01'
+      embargo_days: 21
+    - name: w4_2023_2026
+      train_end: '2021-01-01'
+      val_end: '2023-01-01'
+      test_end: '2026-10-01'
       embargo_days: 21

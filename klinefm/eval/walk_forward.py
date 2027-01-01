@@ -119,9 +119,8 @@ def evaluate_universe_chunked(
     symbols = sorted(groups)
     parts: dict[str, list[dict[str, np.ndarray]]] = {}
     counts = {"symbols": len(symbols), "rows": int(len(panel)), "n_samples": 0}
-    indices = range((len(symbols) + chunk_symbols - 1) // chunk_symbols)
-    if chunk_range is not None:
-        indices = range(chunk_range[0], min(chunk_range[1], len(list(indices))))
+    n_chunks = (len(symbols) + chunk_symbols - 1) // chunk_symbols
+    indices = range(chunk_range[0], min(chunk_range[1], n_chunks)) if chunk_range else range(n_chunks)
     for ci in indices:
         chunk_syms = symbols[ci * chunk_symbols : (ci + 1) * chunk_symbols]
         chunk = pd.concat([groups[s] for s in chunk_syms], ignore_index=True)
@@ -139,6 +138,7 @@ def evaluate_universe_chunked(
         for name in SIGNAL_BASELINES:
             if name in ev.baselines:
                 _accumulate(parts, name, samples, baseline_scores(name, samples), h_idx)
+
     if parts_out is not None:
         flat = {f"{name}__{key}": np.concatenate([p[key] for p in plist], axis=0)
                 for name, plist in parts.items() for key in plist[0]}
@@ -214,9 +214,44 @@ def _table(rows: list[list[str]]) -> list[str]:
             *("| " + " | ".join(r) + " |" for r in rows)]
 
 
+WAN501_REFERENCE = {
+    "data": "Qlib CN 1d 3,806 只 / 6,377,362 行（2011-01-04 ~ 2020-09-25，47 只退市，指纹 `aecc290cb75ad89f`）；"
+            "训练每窗口 250 标的 / 405,618 行；评估覆盖 3,626~3,806 只；`amount` 近似、`industry_code`/`is_suspended` 缺失、涨跌停规则推导",
+    "rows": [
+        ("w1_2011_2018（2016–2018）", "0.0307", "0.4814", "1.0000", "-0.65%", "reversal_5d 0.0512 / 0.4635", "-0.05%"),
+        ("w2_2013_2020（2018–2020-01）", "0.0153", "0.1905", "0.6000", "-12.23%", "reversal_5d 0.0395 / 0.3474", "-0.05%"),
+        ("w3_2015_2020（2019–2020-09）", "0.0378", "0.4577", "1.0000", "6.73%", "reversal_5d 0.0428 / 0.3694", "-0.06%"),
+    ],
+    "verdict": "RankIC 稳定高于最强信号基线：否（0/3）；ICIR：否（2/3）；单调性：是（3/3）；扣费后稳定跑赢 buy_and_hold：否（1/3）。",
+}
+
+
+def _render_wan501_section() -> list[str]:
+    ref = WAN501_REFERENCE
+    return [
+        "## 4. 与 WAN-501（P1.5）旧结果的分节对比与数据口径变化", "",
+        "**WAN-501 旧口径（冻结记录，不重算）**", "",
+        f"- 数据：{ref['data']}",
+        "",
+        "| 窗口（测试段） | 模型 RankIC | ICIR | 单调性 | 扣费年化超额 | 最强信号基线 RankIC / ICIR | buy_and_hold 扣费年化超额 |",
+        "|---|---:|---:|---:|---:|---|---:|",
+        *("| " + " | ".join(row) + " |" for row in ref["rows"]),
+        "",
+        f"- 旧判定：{ref['verdict']}",
+        "",
+        "**口径变化（WAN-502 → WAN-507）**：权威 universe 5,917 只、落盘 5,835 只 / 14,309,005 行"
+        "（2011-01-04 ~ 2026-09-30），窗口内退市覆盖 263/265（99.2453%），逐日在市覆盖率最低 99.8984% / 均值 99.9879%；"
+        "真实 `amount`（沪深 vwap×volume×100 / 北交所 Sina 成交额）、PIT `is_suspended` 388,701 行、"
+        "SW L1 PIT `industry_code`（沪深 96.68%，北交所 missing）、沪深官方 `limit_up/down`（核对一致率 99.2594%，北交所 rule_derived）。"
+        "训练建模标的数提升，评估始终为全部可用标的完整横截面；窗口重划为 4 个并覆盖 2021 年后的 2020–2022 与 2023–2026-09-30。"
+        "因此本轮与 WAN-501 数值**不可直接逐数值对照**，仅作同口径指标方向比较；是否发生结论变化以本轮四窗口实测为准。",
+        "",
+    ]
+
+
 def render_summary(reports: list[dict[str, Any]], config_note: dict[str, Any]) -> str:
     lines = [
-        "# KLineFM P1.5 · 多窗口 walk-forward 复核汇总", "",
+        "# KLineFM P1.6 · 全 A 股干净数据多窗口 walk-forward 复核汇总", "",
         "## 1. 数据与口径", "",
         f"- 数据来源：{config_note['data_source']}",
         f"- 全量 Parquet：{config_note['panel_symbols']} 只标的 / {config_note['panel_rows']} 行"
@@ -285,9 +320,10 @@ def render_summary(reports: list[dict[str, Any]], config_note: dict[str, Any]) -
         f"3. **扣费后是否稳定跑赢 buy_and_hold**：{'是' if all(bh_win) else '否'}"
         f"（测试集 {sum(bh_win)}/{n} 个窗口；逐窗口 模型 vs buy_and_hold：{bh_detail}）。",
         "",
-        "## 4. 数据降级字段、来源差异与阻塞项", "",
     ]
     lines += verdicts
+    lines += _render_wan501_section()
+    lines += ["## 5. 残余降级项、来源差异与阻塞项", ""]
     for field, info in config_note.get("degraded_fields", {}).items():
         lines.append(f"- `{field}` ({info.get('status')})：{info.get('detail')}")
     lines.append(f"- tdx_probe：{config_note.get('tdx_probe', '公网 TDX 7709 不可用')}")

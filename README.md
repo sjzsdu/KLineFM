@@ -46,7 +46,7 @@ uv run ruff check .
 | `eval` | checkpoint 复评指定切分 | `--checkpoint`、`--split val\|test`、`--config`、`--walk-forward-config`、`--window`、`--cache-dir`、`--bars-start`、`--max-symbols`、`--out-dir` |
 | `walk-forward` | 多窗口全市场扩样复核 | `--config configs/walk_forward.yaml`、`--cache-dir`、`--out-dir`、`--stage all\|train\|val\|test\|finalize_val\|finalize_test\|assemble`、`--chunk-range`、`--windows`、`--max-symbols`、`--eval-chunk-symbols` |
 
-`configs/v0.yaml` 定义窗口 L=120、patch P=10、d_model=192、6 层、1/5/20 日三任务标签、切分与 embargo（21 交易日）、评估与四基线配置。训练前对抽样前与建模子集各执行一次 `leakage_audit`，任一项失败即阻断训练；测试集仅在 `--eval-test` 且配置冻结后评估一次。`configs/walk_forward.yaml` 追加 3 个滚动窗口定义与 CPU 受限的训练预算（训练 250 标的 / 1 epoch；评估始终覆盖全部可用标的）。
+`configs/v0.yaml` 定义窗口 L=120、patch P=10、d_model=192、6 层、1/5/20 日三任务标签、切分与 embargo（21 交易日）、评估与四基线配置。训练前对抽样前与建模子集各执行一次 `leakage_audit`，任一项失败即阻断训练；测试集仅在 `--eval-test` 且配置冻结后评估一次。`configs/walk_forward.yaml` 定义 4 个滚动窗口与 CPU 受限的训练预算（训练 500 标的 / 1 epoch；评估始终覆盖全部可用标的）。
 
 ### 直连 akshare 回补并训练
 
@@ -173,11 +173,39 @@ uv run python scripts/verify_field_evidence.py
 
 > 仅用于量化研究，不构成投资建议；结论仅针对本公开数据，不得外推为投资收益承诺。
 
+### P1.6 全 A 股干净数据多窗口 walk-forward 复核（seed=42，面板指纹 `9a5dd38fcced86ec`）
+
+从同一公开源重建 WAN-502 数据底座并 `ingest --source seed`：落盘 **5,835 只 / 14,309,005 行（2011-01-04 ~ 2026-09-30）**，官方涨跌停规则核对 13,635,737 条（一致率 99.2594%）与 WAN-502 完全一致，`coverage/field_evidence.json` 抽检一致。重建时 BSE 在市名单多 1 只（权威 universe 5,918 vs 5,917，不含面板行），且 pandas 3.1 `StringDtype` 的 `hash_pandas_object` 结果与旧 pandas 不同，故本轮面板指纹为 `9a5dd38fcced86ec`（WAN-502 旧记录 `bd5a49d2e74d0d86`）；两者为同值重建，非数据口径改变。
+
+数字链：每窗口 `sha256(42:symbol)` 确定性取 **500 只 / 1,220,944 行**建模（高于 P1.5 的 250 只 / 405,618 行；受 CPU/内存限制显式披露）；评估按 50 标的/块预测后在**全部可用标的完整横截面**统一计算 RankIC / ICIR / 分层 / 扣费回测（不缩样，test 覆盖 3,287~5,612 只标的、1,300,832~4,597,637 样本）。逐窗口全量面板与建模子集 `leakage_audit` 均 10/10 通过；embargo 21 交易日，分档阈值仅在该窗口训练集拟合，测试集仅最终评估一次。
+
+```bash
+uv run python -m klinefm walk-forward \
+  --config configs/walk_forward.yaml --cache-dir data/parquet --out-dir reports/walk_forward
+uv run python -m klinefm eval \
+  --walk-forward-config configs/walk_forward.yaml --window w1_2016_2018 \
+  --cache-dir data/parquet --checkpoint reports/walk_forward/w1_2016_2018/checkpoint.pt \
+  --split test --out-dir reports/walk_forward/w1_2016_2018/eval_check
+```
+
+| 窗口（测试段） | 模型 RankIC / ICIR / 单调性 / 扣费年化超额 | 最强信号基线 RankIC / ICIR | buy_and_hold 扣费年化超额 |
+|---|---|---|---:|
+| w1_2016_2018（2016–2017） | 0.0276 / 0.4591 / 1.0000 / -5.05% | reversal_5d 0.0463 / 0.3989 | -0.05% |
+| w2_2018_2020（2018–2019） | 0.0253 / 0.3883 / 0.4000 / -4.07% | reversal_5d 0.0374 / 0.3348 | -0.05% |
+| w3_2020_2022（2020–2021） | 0.0208 / 0.1937 / 0.1000 / 3.16% | reversal_5d 0.0310 / 0.2708 | -0.05% |
+| w4_2023_2026（2023–2026-09-30） | 0.0193 / 0.2521 / 0.0000 / 0.63% | reversal_5d 0.0318 / 0.2221 | -0.03% |
+
+明确判定：**5 日 RankIC 稳定高于最强信号基线 — 否（0/4 窗口）**；**ICIR / 分层单调性优势跨窗口成立 — ICIR 否（3/4）、单调性 否（2/4）**；**扣费后稳定跑赢 `buy_and_hold` — 否（2/4 窗口）**。与 WAN-501（0/3 RankIC、2/3 ICIR、3/3 单调性、1/3 扣费跑赢）相比，数据底座扩至全 A 股并新增 2021 年后窗口后，**单调性优势不再跨窗口成立，总体负结果结论未变，不启动 P2**。逐窗口 val/test 全表、四基线对比与口径变化详见 `reports/walk_forward/walk_forward_summary.md`（以 issue 附件交付）。
+
+残余降级项：北交所 `industry_code` missing（沪深 96.68%）、北交所 `limit_up/down` 规则推导（未计入沪深 99.2594% 官方一致率）、日线源止于 2026-09-30（其后 58 个交易日无全市场日线，未回补）、2 只退市股无公开日线（000787.SZ / 000805.SZ）、北交所历史退市/转板清单缺失、TDX 7709 与东财 push2 仍阻塞。
+
+> 仅用于量化研究，不构成投资建议；结论仅针对本公开数据与本组窗口，不得外推为投资收益承诺。
+
 ## 路线
 1. P0 独立数据层与防穿越自检（直接落在本仓库 main）
 2. P1 独立模型骨架 + 真实全市场信号训练与基线对照
 3. P1.5 全市场扩样与多窗口 walk-forward 复核（未稳定胜出朴素基线）
-4. P0.6 全 A 股数据覆盖与 PIT 字段补齐（本轮完成，覆盖率与字段证据达标）
-5. P1.6 基于全 A 股底座重跑 walk-forward 与基线对照（待办）
-6. P2 横截面注意力 + 自监督预训练（待复核结论后再决定）
+4. P0.6 全 A 股数据覆盖与 PIT 字段补齐（覆盖率与字段证据达标）
+5. P1.6 全 A 股干净数据多窗口 walk-forward 复核（本轮完成，负结果结论未变，不启动 P2）
+6. P2 横截面注意力 + 自监督预训练（暂不启动，待结论复核后再决定）
 7. P3 视觉分支、置信度解释与研判界面
